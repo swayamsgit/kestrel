@@ -89,3 +89,7 @@ After answering a task in Studio, "See what the verifier read" overlays amber ma
 - First visit shows a short welcome tour (skipped when opening a shared link; replay from the palette).
 - Ctrl/Cmd+K opens a command palette: jump to any tab, replay the tour, show shortcuts, copy the link.
 - Press ? for the keyboard shortcuts dialog. None of these touch the generator, verifier or read-back.
+
+## Chart PNG download, daily challenge, random task
+- Studio: "Download chart PNG" saves the current task's chart (canonical render, no answer shown).
+- Palette: "Daily challenge" opens a task seeded from today's date (same for everyone, shareable link). "Random Studio task" jumps to a fresh one.

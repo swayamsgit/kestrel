@@ -212,7 +212,7 @@ function Studio() {
             </div>
             {done === null
                 ? <div className="gt-row between"><button type="button" className="gt-link" onClick={() => { setDone(false); if (duel && !duel.over) setDuel((d) => (d ? { ...d, youAt: Date.now() } : d)); }}>Give up and show the answer</button>
-                    {!custom && <button type="button" className="gt-link" onClick={share}>{copied ? 'Link copied' : 'Copy link to this task'}</button>}</div>
+                    <span className="gt-row">{!custom && <button type="button" className="gt-link" onClick={share}>{copied ? 'Link copied' : 'Copy link to this task'}</button>}<button type="button" className="gt-link" id="ks-dlpng" onClick={async () => downloadBlob(`kestrel-${task.id}.png`, await pngFor(task))}>Download chart PNG</button></span></div>
                 : <div className={`gt-result ${done ? 'ok' : 'no'}`} role="status">
                     <b>{done ? 'Correct.' : 'The answer is'}</b> {fmtAnswer(task, task.answer)}{task.atype === 'number' ? ` (within ±${task.tol.toFixed(1)} counts)` : ''}
                     <button type="button" className="gt-btn gt-next" onClick={() => go(seed + 1)}>Next task</button></div>}
@@ -825,6 +825,8 @@ function App() {
         { id: 'tour', label: 'Replay the welcome tour', run: () => setTour(true) },
         { id: 'keys', label: 'Show keyboard shortcuts', hint: '?', run: () => setHelp(true) },
         { id: 'copy', label: 'Copy link to Kestrel', run: () => { try { navigator.clipboard.writeText('https://kestrel-vtf.pages.dev/'); } catch { /* clipboard blocked */ } } },
+        { id: 'daily', label: 'Daily challenge (same task for everyone today)', run: () => { const d = new Date(), seed = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(), ch = ['bar', 'hbar', 'grouped_bar', 'line', 'pie', 'scatter', 'lollipop', 'area', 'donut'][seed % 9]; setTab('studio'); window.location.hash = `#${seed}/${ch}/2`; } },
+        { id: 'random', label: 'Random Studio task', run: () => { setTab('studio'); window.location.hash = `#${Math.floor(Math.random() * 90000) + 1}/bar/2`; } },
     ], []);
     return <div className="gt-app">
         {tour && <Tour onClose={closeTour} />}
