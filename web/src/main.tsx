@@ -731,11 +731,10 @@ function App() {
     const tabs: [Tab, string][] = [['studio', 'Studio'], ['factory', 'Factory'], ['bench', 'Benchmark'], ['lab', 'Lab'], ['data', 'Samples'], ['stats', 'Stats'], ['about', 'About']];
     return <div className="gt-app">
         <header className="gt-bar">
-            <div className="gt-brand"><Logo /><div><b>Kestrel</b><span>Vision benchmark task factory</span></div></div>
+            <div className="gt-brand"><Logo /><div><b>Kestrel</b></div></div>
             <nav aria-label="Sections">{tabs.map(([k, l]) => <button key={k} type="button" aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)}>{l}</button>)}</nav>
         </header>
         <main key={tab} className="gt-fade">{tab === 'studio' ? <Studio /> : tab === 'factory' ? <Factory onPractice={(t) => { try { localStorage.setItem('kestrel-custom', JSON.stringify(t)); } catch { /* private mode */ } setTab('studio'); }} /> : tab === 'bench' ? <Bench /> : tab === 'lab' ? <Lab /> : tab === 'data' ? <Data /> : tab === 'stats' ? <Stats /> : <About />}</main>
-        <footer className="gt-foot">Kestrel v3.4 &middot; Innodata AI Hackathon 2026 &middot; Runs entirely in your browser</footer>
     </div>;
 }
 
