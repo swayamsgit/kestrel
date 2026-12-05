@@ -68,3 +68,7 @@ Studio and Factory can draw tasks from real public data instead of the synthetic
 ## Expert tier
 
 Difficulty 4 (Expert) adds multi-step and ratio questions, cross-series comparisons, percentage change and estimates without labels. All 3300 Expert tasks in the bulk check (synthetic and real) round-trip through the drawing.
+
+## Code section
+
+The Code tab gives a verified chart task and an in-browser JavaScript editor. Your code receives `data` (categories, series, points) and returns the answer. It runs in a Web Worker with network objects removed and a 2 second limit, and is checked against the verified ground truth. Three progressive hints, a reveal option and a solved counter are included. No backend.

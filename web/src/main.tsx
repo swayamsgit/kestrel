@@ -4,11 +4,12 @@ import { REAL_SOURCE } from './realdata';
 import { CHARTS, CHART_LABEL, PROFILES, TEMPLATES, draw, fmtAnswer, isCorrect, makeTask, randomPrior, rng, simulate, verify, type ChartType, type Data as DataT, type Profile, type Task } from './gen';
 import { ChartView, optionsFor } from './chart';
 import { PY } from './results';
+import { CodeLab } from './code';
 import { csvFor, downloadBlob, downloadText, evalPackJsonl, jsonlFor, pngFor, runnerPy, taskRecord, zipStore } from './xport';
 import './app.css';
 
 const pct = (x: number) => `${(100 * x).toFixed(1)}%`;
-type Tab = 'studio' | 'factory' | 'bench' | 'lab' | 'data' | 'stats' | 'about';
+type Tab = 'studio' | 'factory' | 'bench' | 'lab' | 'code' | 'data' | 'stats' | 'about';
 
 const reducedMotion = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -791,8 +792,8 @@ function About() {
 }
 
 function App() {
-    const [tab, setTab] = useState<Tab>(() => { const q = new URLSearchParams(window.location.search).get('tab'); return (['studio', 'factory', 'bench', 'lab', 'data', 'stats', 'about'] as Tab[]).includes(q as Tab) ? (q as Tab) : 'studio'; });
-    const tabs: [Tab, string][] = [['studio', 'Studio'], ['factory', 'Factory'], ['bench', 'Benchmark'], ['lab', 'Lab'], ['data', 'Samples'], ['stats', 'Stats'], ['about', 'About']];
+    const [tab, setTab] = useState<Tab>(() => { const q = new URLSearchParams(window.location.search).get('tab'); return (['studio', 'factory', 'bench', 'lab', 'code', 'data', 'stats', 'about'] as Tab[]).includes(q as Tab) ? (q as Tab) : 'studio'; });
+    const tabs: [Tab, string][] = [['studio', 'Studio'], ['factory', 'Factory'], ['bench', 'Benchmark'], ['lab', 'Lab'], ['code', 'Code'], ['data', 'Samples'], ['stats', 'Stats'], ['about', 'About']];
     useEffect(() => {
         if (reducedMotion()) return;
         let raf = 0;
@@ -806,7 +807,7 @@ function App() {
             <div className="gt-brand"><Logo /><div><b>Kestrel</b></div><span className="gt-live"><i />live</span></div>
             <nav aria-label="Sections">{tabs.map(([k, l]) => <button key={k} type="button" aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)}>{l}</button>)}</nav>
         </header>
-        <main key={tab} className="gt-fade">{tab === 'studio' ? <Studio /> : tab === 'factory' ? <Factory onPractice={(t) => { try { localStorage.setItem('kestrel-custom', JSON.stringify(t)); } catch { /* private mode */ } setTab('studio'); }} /> : tab === 'bench' ? <Bench /> : tab === 'lab' ? <Lab /> : tab === 'data' ? <Data /> : tab === 'stats' ? <Stats /> : <About />}</main>
+        <main key={tab} className="gt-fade">{tab === 'studio' ? <Studio /> : tab === 'factory' ? <Factory onPractice={(t) => { try { localStorage.setItem('kestrel-custom', JSON.stringify(t)); } catch { /* private mode */ } setTab('studio'); }} /> : tab === 'bench' ? <Bench /> : tab === 'lab' ? <Lab /> : tab === 'code' ? <CodeLab /> : tab === 'data' ? <Data /> : tab === 'stats' ? <Stats /> : <About />}</main>
     </div>;
 }
 
