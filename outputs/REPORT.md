@@ -79,3 +79,6 @@ Accuracy heatmap over any two of chart/skill/difficulty, Wilson-ranked weakest c
 
 ## Real-model findings
 gemini-flash-lite-latest on 175 verified tasks (25 per chart form, difficulty 1 to 3): 164 of 175, 93.7%. By difficulty 98.2 / 94.8 / 88.3. Strong: labelled reads (34/34), arithmetic (9/9), pie (14/14), correlation (16/16). Weak: scatter mark counting (5/9, all off by one), stacked-bar legend mapping. Three of the 11 misses are format misses (right answer given in prose, 95.4% if counted). Single model, single run; small cells have wide intervals (Wilson floors in FINDINGS.md). Full write-up, pack, runner and results.json are in outputs/real-run/.
+
+## Walkthrough video
+https://youtu.be/HSMrzRF-N7E (about 2 minutes: Studio, Factory, Proof, Audit, Leaderboard, Failure Atlas with the real-model run, 3D, Course, Builder).

@@ -3,6 +3,7 @@
 Innodata AI Hackathon 2026, challenge 2. Generates synthetic charts (bar, horizontal bar, grouped bar, stacked bar, line, pie, scatter) with questions whose answers are verified against the picture, then benchmarks models on them to show where they succeed and fail.
 
 Live demo: https://kestrel-vtf.pages.dev/
+Walkthrough video: https://youtu.be/HSMrzRF-N7E
 
 ## Setup
 
