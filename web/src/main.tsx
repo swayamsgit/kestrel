@@ -806,7 +806,7 @@ function App() {
     return <div className="gt-app">
         <header className="gt-bar">
             <div className="gt-brand"><Logo /><div><b>Kestrel</b></div><span className="gt-live"><i />live</span></div>
-            <nav aria-label="Sections">{tabs.map(([k, l]) => <button key={k} type="button" aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)}>{l}</button>)}</nav>
+            <nav aria-label="Sections" ref={(el) => { el?.querySelector('[aria-current="page"]')?.scrollIntoView({ inline: 'center', block: 'nearest' }); }}>{tabs.map(([k, l]) => <button key={k} type="button" aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)}>{l}</button>)}</nav>
         </header>
         <main key={tab} className="gt-fade">{tab === 'studio' ? <Studio /> : tab === 'factory' ? <Factory onPractice={(t) => { try { localStorage.setItem('kestrel-custom', JSON.stringify(t)); } catch { /* private mode */ } setTab('studio'); }} /> : tab === 'bench' ? <Bench /> : tab === 'lab' ? <Lab /> : tab === 'code' ? <CodeLab /> : tab === 'quiz' ? <Quiz /> : tab === 'data' ? <Data /> : tab === 'stats' ? <Stats /> : <About />}</main>
     </div>;

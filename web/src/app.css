@@ -234,3 +234,9 @@ html[data-tab="stats"] { --glow: rgba(16,185,129,.08); }
 @media (max-width: 700px) { .gt-qstats { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 
 .gt-qchart { max-width:640px; margin:0 auto 12px; }
+
+@media (max-width: 760px) {
+  .gt-bar nav { flex-wrap:nowrap; overflow-x:auto; max-width:100%; scrollbar-width:none; -webkit-overflow-scrolling:touch; scroll-snap-type:x proximity; }
+  .gt-bar nav::-webkit-scrollbar { display:none; }
+  .gt-bar nav button { flex:0 0 auto; padding:6px 11px; scroll-snap-align:center; }
+}
