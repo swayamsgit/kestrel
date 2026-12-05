@@ -1,0 +1,44 @@
+/* Direction G - "Swiss": modernist white, black type, one signal red, tight Archivo display, hairline grid */
+:root {
+  --font-head:"Archivo",Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --font-body:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --tx:#111111; --tx2:#555555; --tx3:#9a9a9a;
+  --bg:#ffffff; --bg2:#fafafa;
+  --card:#ffffff; --card2:#f5f5f5; --line:#e3e3e3; --line2:#111111;
+  --bar-bg:rgba(255,255,255,.9);
+  --nav-bg:#ffffff; --nav-active-tx:#ffffff; --nav-active-bg:#111111; --nav-active-shadow:none;
+  --acc:#e30613; --acc-soft:rgba(227,6,19,.06); --acc-line:#e30613;
+  --bad:#c30010; --bad-soft:rgba(195,0,16,.06); --bad-line:#c30010; --bad-tx:#a3000e;
+  --sel-tx:#ffffff;
+  --btn-bg:#111111; --btn-tx:#ffffff; --btn-border:0; --btn-shadow:none;
+  --hover-bg:#eeeeee;
+  --r:2px; --r-sm:2px;
+  --shadow:none;
+  --chart-shadow:0 0 0 1px #e3e3e3;
+}
+body::before { content:""; position:fixed; inset:0; background:linear-gradient(90deg,rgba(17,17,17,.04) 1px,transparent 1px); background-size:25% 100%; pointer-events:none; }
+.gt-card { border:1px solid #111111; border-left-width:3px; border-radius:0; }
+.gt-card-head { border-bottom:1px solid var(--line); padding-bottom:12px; }
+.gt-brand b { font-size:19px; font-weight:800; letter-spacing:-.03em; text-transform:uppercase; }
+.gt-brand b::first-letter { color:var(--acc); }
+.gt-card h2 { font-weight:800; letter-spacing:-.03em; text-transform:none; }
+.gt-q { font-weight:800; letter-spacing:-.02em; }
+.gt-bar nav, .gt-bar nav button { border-radius:2px; }
+.gt-bar nav { border:1px solid #111111; }
+.gt-chip, .gt-badge, .gt-pipe li { border-radius:2px; }
+.gt-chip { border-width:1px; }
+.gt-btn { text-transform:uppercase; letter-spacing:.06em; font-size:12px; }
+.gt-btn.alt { background:#fff; border:1px solid #111111; color:#111; }
+.gt-btn.alt:hover:not(:disabled) { background:#111; color:#fff; border-color:#111; }
+.gt-stats b { font-weight:800; }
+.gt-stats div + div { border-left:1px solid #111; }
+.gt-numform input, .gt-field input, .gt-field select { border-color:#111; }
+.gt-seg { border-color:#111; }
+.gt-opt { border-color:#111; }
+.gt-opt:hover:not(:disabled) { border-color:var(--acc); color:var(--acc); }
+.gt-pipe li::before { content:""; width:12px; height:12px; background:var(--acc); -webkit-mask:url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M4 8.5l2.5 2.5L12 5" fill="none" stroke="black" stroke-width="2.4" stroke-linecap="square"/></svg>') center/12px no-repeat; mask:url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M4 8.5l2.5 2.5L12 5" fill="none" stroke="black" stroke-width="2.4" stroke-linecap="square"/></svg>') center/12px no-repeat; }
+.gt-pipe li.last.ok { background:#111; color:#fff; border-color:#111; }
+.gt-pipe li.last.ok::before { background:var(--acc); }
+.gt-pipe li.last.no::before { background:var(--bad); -webkit-mask-image:url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M5 5l6 6M11 5l-6 6" fill="none" stroke="black" stroke-width="2.4" stroke-linecap="square"/></svg>'); mask-image:url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M5 5l6 6M11 5l-6 6" fill="none" stroke="black" stroke-width="2.4" stroke-linecap="square"/></svg>'); }
+.gt-foot { border-top:1px solid #111; }

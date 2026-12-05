@@ -1,0 +1,37 @@
+/* Direction J - "Neon": cyberpunk. Deep violet-black, magenta + electric cyan neon, Orbitron display */
+:root {
+  --font-head:"Orbitron",Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --font-body:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --tx:#f3eaff; --tx2:#b39ddb; --tx3:#6d5a94;
+  --bg:#0a0313; --bg2:#0f0620;
+  --card:rgba(24,10,44,.78); --card2:rgba(35,16,60,.85); --line:rgba(255,42,183,.22); --line2:rgba(255,42,183,.4);
+  --bar-bg:rgba(10,3,19,.82);
+  --nav-bg:rgba(24,10,44,.8); --nav-active-tx:#0a0313; --nav-active-bg:#ff2ab7; --nav-active-shadow:0 0 18px rgba(255,42,183,.55);
+  --acc:#ff2ab7; --acc-soft:rgba(255,42,183,.12); --acc-line:rgba(255,42,183,.5);
+  --bad:#ff4d5e; --bad-soft:rgba(255,77,94,.12); --bad-line:rgba(255,77,94,.45); --bad-tx:#ffa9b3;
+  --sel-tx:#0a0313;
+  --btn-bg:linear-gradient(135deg,#ff2ab7,#b021ff); --btn-tx:#ffffff; --btn-border:0; --btn-shadow:0 0 20px rgba(255,42,183,.45),inset 0 1px 0 rgba(255,255,255,.3);
+  --hover-bg:rgba(255,42,183,.12);
+  --r:8px; --r-sm:5px;
+  --shadow:0 0 0 1px rgba(255,42,183,.08),0 16px 44px rgba(0,0,0,.55);
+  --chart-shadow:0 0 0 1px rgba(255,42,183,.35),0 0 34px rgba(255,42,183,.18);
+}
+body::before { content:""; position:fixed; inset:0; background:
+  radial-gradient(48% 40% at 50% -8%,rgba(255,42,183,.16),transparent 70%),
+  radial-gradient(42% 36% at 100% 110%,rgba(0,229,255,.12),transparent 70%),
+  radial-gradient(36% 30% at 0% 108%,rgba(176,33,255,.14),transparent 70%),
+  repeating-linear-gradient(0deg,rgba(255,255,255,.016) 0 1px,transparent 1px 3px); pointer-events:none; }
+.gt-card { backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); }
+.gt-brand b { font-family:var(--font-head); font-size:17px; font-weight:700; letter-spacing:.18em; text-transform:uppercase; color:#fff; text-shadow:0 0 8px rgba(255,42,183,.9),0 0 26px rgba(255,42,183,.5); }
+.gt-card h2, .gt-q { font-family:var(--font-head); letter-spacing:.06em; font-weight:600; }
+.gt-card h2 { font-size:16.5px; } .gt-q { font-size:16px; } .gt-q.small { font-size:12px; }
+.gt-card h3 { font-family:var(--font-head); letter-spacing:.08em; }
+.gt-bar nav button { font-family:var(--font-head); font-size:11px; letter-spacing:.1em; text-transform:uppercase; }
+.gt-btn { font-family:var(--font-head); text-transform:uppercase; letter-spacing:.12em; font-size:11.5px; }
+.gt-badge.ok { box-shadow:0 0 14px rgba(255,42,183,.4); }
+.gt-bars u { box-shadow:0 0 12px rgba(255,42,183,.6); }
+.gt-id { color:var(--acc); }
+.gt-numform input, .gt-field input, .gt-field select { color-scheme:dark; }
+.gt-pipe li::before { content:""; width:14px; height:14px; border-radius:50%; background:var(--acc-soft) url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M4 8.5l2.5 2.5L12 5" fill="none" stroke="%23ff2ab7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>') center/10px no-repeat; }
+.gt-pipe li.last.no::before { background:var(--bad-soft) url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M5 5l6 6M11 5l-6 6" fill="none" stroke="%23ff4d5e" stroke-width="2" stroke-linecap="round"/></svg>') center/10px no-repeat; }

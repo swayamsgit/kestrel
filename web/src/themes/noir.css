@@ -1,0 +1,32 @@
+/* Direction H - "Noir": Vercel-grade monochrome dark. No chromatic accent - black, white, hairlines */
+:root {
+  --font-head:"Inter Tight",Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --font-body:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --tx:#ededed; --tx2:#a1a1a1; --tx3:#666666;
+  --bg:#000000; --bg2:#0a0a0a;
+  --card:#0a0a0a; --card2:#141414; --line:#1f1f1f; --line2:#2e2e2e;
+  --bar-bg:rgba(0,0,0,.7);
+  --nav-bg:#0a0a0a; --nav-active-tx:#000000; --nav-active-bg:#ededed; --nav-active-shadow:none;
+  --acc:#ededed; --acc-soft:rgba(255,255,255,.08); --acc-line:rgba(255,255,255,.35);
+  --bad:#f14d5e; --bad-soft:rgba(241,77,94,.1); --bad-line:rgba(241,77,94,.4); --bad-tx:#ff9aa5;
+  --sel-tx:#000000;
+  --btn-bg:#ededed; --btn-tx:#000000; --btn-border:0; --btn-shadow:none;
+  --hover-bg:#1a1a1a;
+  --r:10px; --r-sm:7px;
+  --shadow:0 0 0 1px rgba(255,255,255,.02),0 16px 40px rgba(0,0,0,.5);
+  --chart-shadow:0 0 0 1px #262626,0 12px 32px rgba(0,0,0,.5);
+}
+body::before { content:""; position:fixed; inset:0; background:radial-gradient(58% 42% at 50% -8%,rgba(255,255,255,.07),transparent 70%); pointer-events:none; }
+.gt-brand b { font-size:18px; font-weight:700; letter-spacing:-.02em; }
+.gt-card h2, .gt-q { letter-spacing:-.02em; }
+.gt-btn { font-weight:600; }
+.gt-btn.alt { background:transparent; }
+.gt-table b { color:var(--tx); }
+.gt-ans b, code { color:var(--tx); }
+.gt-bars u { background:#ededed; }
+.gt-pipe li::before { content:""; width:14px; height:14px; border-radius:50%; background:var(--acc-soft) url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M4 8.5l2.5 2.5L12 5" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>') center/10px no-repeat; }
+.gt-pipe li.last.ok { background:#ededed; color:#000; border-color:#ededed; }
+.gt-pipe li.last.ok::before { background:transparent; -webkit-mask:none; mask:none; background:url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M4 8.5l2.5 2.5L12 5" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>') center/10px no-repeat; }
+.gt-pipe li.last.no::before { background:var(--bad-soft) url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M5 5l6 6M11 5l-6 6" fill="none" stroke="%23f14d5e" stroke-width="2" stroke-linecap="round"/></svg>') center/10px no-repeat; }
+.gt-numform input, .gt-field input, .gt-field select { color-scheme:dark; }

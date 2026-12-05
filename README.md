@@ -1,0 +1,55 @@
+# Kestrel
+
+Innodata AI Hackathon 2026, challenge 2. Generates synthetic charts (bar, horizontal bar, grouped bar, stacked bar, line, pie, scatter) with questions whose answers are verified against the picture, then benchmarks models on them to show where they succeed and fail.
+
+Live demo: https://kestrel-vtf.pages.dev/
+
+## Setup
+
+    python3 -m venv .venv && . .venv/bin/activate
+    pip install -r requirements.txt          # matplotlib, numpy, Pillow, scipy
+    python -m unittest discover -s tests     # 8 tests, about 4 s
+    python -m vtf.cli demo --chart line --difficulty 3 --seed 5   # one task, writes demo.png
+    python -m vtf.cli generate -n 100 --out dataset               # PNGs + tasks.jsonl
+    python -m vtf.cli report -n 350 --out outputs                 # full run, about 1 minute
+
+To test a real vision model, set `VTF_API_BASE`, `VTF_API_KEY`, `VTF_MODEL` (any OpenAI-compatible chat endpoint) and add `OpenAICompatSolver()` to `default_solvers()` in `vtf/solvers.py`. This adapter was not run for the shipped results (no key was available).
+
+## Layout
+
+- `vtf/spec.py` data generator, 21 question templates, ground-truth answer functions, scoring
+- `vtf/render.py` deterministic matplotlib drawing with exact pixel-to-data calibration
+- `vtf/verify.py` pixel round-trip check (colour masks, connected components, pie sampling)
+- `vtf/factory.py` generate, verify, de-duplicate
+- `vtf/solvers.py`, `vtf/evaluate.py` benchmark harness
+- `vtf/metrics.py` diversity, repeatability, negative-control tests
+- `outputs/` sample outputs: `dataset/` (350 PNGs + `tasks.jsonl`), `results.json`, `REPORT.md`, `accuracy.png`, `sample-eval-pack.zip` (browser eval pack: 24 PNGs + `eval.jsonl` prompts/answers), `sample-eval-runner.py` (scores a vision endpoint against a pack)
+- `web/src/` source of the browser edition (TypeScript, React)
+
+## Technical explanation
+
+1. A seeded generator samples a dataset from a theme and a chart type. Difficulty sets category count, series count, printed values, gridlines and a truncated axis.
+2. A question template builds its parameters and refuses the dataset when the answer would be close to a tie. Answers come from a pure function of the data, never from pixels.
+3. The chart is drawn with a fixed axes rectangle, so the data-to-pixel mapping is known exactly.
+4. A separate reader recovers the data from the PNG alone and re-runs the answer function. The task is kept only when the result matches the ground truth. This catches layout bugs (it found scatter markers that merged and legend swatches that confused the colour masks).
+5. Tasks are fingerprinted and de-duplicated. The same seed gives the same question, answer and PNG bytes.
+6. Solvers answer from the image. Scores are broken down by chart type, skill, difficulty, labels and truncated axes.
+
+## Validation evidence (outputs/REPORT.md, 350 tasks)
+
+- 350 of 350 tasks pass the pixel round trip. Of 213 pictures altered so the answer changes, 213 were rejected.
+- Same seed twice: 70 of 70 identical question, answer and PNG bytes.
+- 350 unique datasets, 220 unique questions, 20 of 21 templates used, near-duplicate rate 10.6%.
+- The benchmark separates solvers and difficulty levels: simulated strong, mid and weak readers score 94.3, 78.0, 63.7 percent overall, and the mid reader drops from 97.5 (easy) to 67.0 (hard).
+
+## Limits
+
+The three `sim-` solvers are a noise model of imperfect reading, not real models. Charts are program-drawn, so cleaner than scans or photos. Real VLM results need an API key.
+
+## Live app and web source
+
+- Live: https://kestrel-vtf.pages.dev/ (runs entirely in the browser, free hosting)
+- Web app source: `web/` (React + esbuild). Build with `cd web && npm install && sh build.sh telemetry`; output is `web/dist-telemetry/index.html`, one self-contained file.
+- Browser edition (v3.1): six tabs - Studio (solve live, streaks, timing, shareable task links, all-time stats, 60-second sprint mode), Factory (batch-generate verified datasets; export JSONL, CSV, PNG zip, an eval pack zip, or a one-file Python runner that scores any OpenAI-compatible vision endpoint against a pack), Benchmark (score solver profiles in-browser; export CSV or a Markdown report), Samples (filter by chart type, difficulty and seed), Stats (in-browser answer history: accuracy by chart, difficulty and skill, CSV export), About.
+- Python package: the module is named `vtf` (kept for import stability). Run `python -m vtf.cli --help`.
+- The simulated solvers (sim-*) are noise models, not real AI models.

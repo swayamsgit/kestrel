@@ -1,0 +1,78 @@
+/* Direction T - "Telemetry": aerospace mission control. True black, hairline linework, amber
+   and white readouts, tabular mono data, corner framing. F1/Dragon-UI bar, not gamer neon. */
+:root {
+  --font-head:"Chakra Petch",Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --font-body:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --tx:#ececec; --tx2:#9a9a9a; --tx3:#5c5c5c;
+  --bg:#050505; --bg2:#0a0a0a;
+  --card:rgba(255,255,255,.02); --card2:rgba(255,255,255,.045); --line:rgba(255,255,255,.12); --line2:rgba(255,255,255,.2);
+  --bar-bg:rgba(5,5,5,.9);
+  --nav-bg:rgba(255,255,255,.03); --nav-active-tx:#050505; --nav-active-bg:#ffb000; --nav-active-shadow:0 0 18px rgba(255,176,0,.3);
+  --acc:#ffb000; --acc-soft:rgba(255,176,0,.08); --acc-line:rgba(255,176,0,.4);
+  --bad:#ff453a; --bad-soft:rgba(255,69,58,.08); --bad-line:rgba(255,69,58,.4); --bad-tx:#ff6961;
+  --sel-tx:#050505;
+  --btn-bg:transparent; --btn-tx:#ffb000; --btn-border:1px solid rgba(255,176,0,.5); --btn-shadow:none;
+  --hover-bg:rgba(255,255,255,.06);
+  --r:4px; --r-sm:3px;
+  --shadow:none;
+  --chart-shadow:0 0 0 1px rgba(255,255,255,.1);
+}
+body { background:var(--bg); }
+/* viewport frame */
+body::before { content:""; position:fixed; inset:10px; border:1px solid rgba(255,255,255,.1); pointer-events:none; z-index:50; }
+.gt-bar { border-bottom:1px solid var(--line); }
+.gt-brand b { font-family:var(--font-head); font-size:17px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:#ececec; }
+.gt-brand b::before { content:"// "; color:#ffb000; }
+.gt-brand span { font-size:10px; letter-spacing:.18em; text-transform:uppercase; color:#5c5c5c; }
+.gt-bar nav { border:1px solid var(--line); border-radius:2px; }
+.gt-bar nav button { font-family:var(--font-body); font-size:11px; letter-spacing:.1em; text-transform:uppercase; border-radius:2px; }
+.gt-card { background:var(--card); border:1px solid var(--line); position:relative; }
+.gt-card::before { content:""; position:absolute; top:-1px; left:-1px; width:14px; height:14px; border-top:2px solid #ffb000; border-left:2px solid #ffb000; }
+.gt-card h3 { font-family:var(--font-body); text-transform:uppercase; font-size:10px; letter-spacing:.2em; color:#9a9a9a; font-weight:500; }
+.gt-card h2 { font-family:var(--font-head); font-size:22px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; }
+.gt-q { font-family:var(--font-head); font-size:23px; font-weight:600; letter-spacing:.02em; line-height:1.3; margin:24px 0 14px; }
+.gt-studio { align-items:stretch; min-height:calc(100vh - 215px); }
+.gt-main { display:flex; flex-direction:column; justify-content:center; }
+.gt-side { justify-content:center; }
+.gt-badge.ok { background:rgba(255,176,0,.08); color:#ffb000; border:1px solid rgba(255,176,0,.45); }
+.gt-chip.on { background:rgba(255,176,0,.1); color:#ffb000; border-color:rgba(255,176,0,.5); }
+.gt-pipe li::before { content:""; width:14px; height:14px; border-radius:50%; background:var(--acc-soft) url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M4 8.5l2.5 2.5L12 5" fill="none" stroke="%23ffb000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>') center/10px no-repeat; }
+.gt-pipe li.last.no::before { background:var(--bad-soft) url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M5 5l6 6M11 5l-6 6" fill="none" stroke="%23ff453a" stroke-width="2" stroke-linecap="round"/></svg>') center/10px no-repeat; }
+.gt-btn, .gt-opt, .gt-chip, .gt-seg button, .gt-link { transition:background-color .2s ease,border-color .2s ease,color .2s ease,box-shadow .2s ease; }
+.gt-btn:hover { background:rgba(255,176,0,.92); color:#050505; box-shadow:0 0 22px rgba(255,176,0,.35); }
+.gt-opt:hover { border-color:rgba(255,176,0,.5); }
+.gt-in:focus { border-color:rgba(255,176,0,.6); box-shadow:0 0 0 2px rgba(255,176,0,.15); }
+.gt-stats b { font-family:var(--font-head); }
+/* charts rethemed into this world */
+.vtf-chart > rect:first-child { fill:#0a0a0a; stroke:rgba(255,255,255,.1); rx:14px; }
+.vtf-chart text { fill:#9a9a9a; }
+.vtf-chart text[font-size="15"] { fill:#ececec; }
+.vtf-chart text[font-weight="700"][font-size="12"] { fill:#050505; }
+.vtf-chart line[stroke="#e1e0e0"] { stroke:rgba(255,255,255,.07); }
+.vtf-chart line[stroke="#251f21"] { stroke:rgba(255,255,255,.35); }
+.vtf-chart line[stroke="#585254"] { stroke:rgba(255,255,255,.35); }
+.vtf-chart path[stroke="#fff"] { stroke:rgba(255,255,255,.9); }
+.vtf-chart [fill="#e6194b"], .vtf-chart [stroke="#e6194b"] { fill:#ffb000; } .vtf-chart polyline[stroke="#e6194b"] { fill:none; stroke:#ffb000; }
+.vtf-chart [fill="#3cb44b"], .vtf-chart [stroke="#3cb44b"] { fill:#ffffff; } .vtf-chart polyline[stroke="#3cb44b"] { fill:none; stroke:#ffffff; }
+.vtf-chart [fill="#4363d8"], .vtf-chart [stroke="#4363d8"] { fill:#ff7a00; } .vtf-chart polyline[stroke="#4363d8"] { fill:none; stroke:#ff7a00; }
+.vtf-chart [fill="#f58231"], .vtf-chart [stroke="#f58231"] { fill:#ffd60a; } .vtf-chart polyline[stroke="#f58231"] { fill:none; stroke:#ffd60a; }
+.vtf-chart [fill="#911eb4"], .vtf-chart [stroke="#911eb4"] { fill:#a3a3a3; } .vtf-chart polyline[stroke="#911eb4"] { fill:none; stroke:#a3a3a3; }
+.vtf-chart [fill="#46f0f0"], .vtf-chart [stroke="#46f0f0"] { fill:#ffe9b0; } .vtf-chart polyline[stroke="#46f0f0"] { fill:none; stroke:#ffe9b0; }
+.vtf-chart [fill="#1f77b4"], .vtf-chart [stroke="#1f77b4"] { fill:#ffb000; } .vtf-chart polyline[stroke="#1f77b4"] { fill:none; stroke:#ffb000; }
+.vtf-chart [fill="#2ca02c"], .vtf-chart [stroke="#2ca02c"] { fill:#ffffff; } .vtf-chart polyline[stroke="#2ca02c"] { fill:none; stroke:#ffffff; }
+.vtf-chart [fill="#9467bd"], .vtf-chart [stroke="#9467bd"] { fill:#ff7a00; } .vtf-chart polyline[stroke="#9467bd"] { fill:none; stroke:#ff7a00; }
+.vtf-chart [fill="#e377c2"], .vtf-chart [stroke="#e377c2"] { fill:#ffd60a; } .vtf-chart polyline[stroke="#e377c2"] { fill:none; stroke:#ffd60a; }
+.vtf-chart [fill="#17becf"], .vtf-chart [stroke="#17becf"] { fill:#a3a3a3; } .vtf-chart polyline[stroke="#17becf"] { fill:none; stroke:#a3a3a3; }
+.vtf-chart [fill="#8c564b"], .vtf-chart [stroke="#8c564b"] { fill:#ffe9b0; } .vtf-chart polyline[stroke="#8c564b"] { fill:none; stroke:#ffe9b0; }
+.vtf-chart [fill="#d62728"], .vtf-chart [stroke="#d62728"] { fill:#ffb000; } .vtf-chart polyline[stroke="#d62728"] { fill:none; stroke:#ffb000; }
+.vtf-chart [fill="#ff7f0e"], .vtf-chart [stroke="#ff7f0e"] { fill:#ffffff; } .vtf-chart polyline[stroke="#ff7f0e"] { fill:none; stroke:#ffffff; }
+.vtf-chart [fill="#8c564b"], .vtf-chart [stroke="#8c564b"] { fill:#ff7a00; } .vtf-chart polyline[stroke="#8c564b"] { fill:none; stroke:#ff7a00; }
+.vtf-chart [fill="#bcbd22"], .vtf-chart [stroke="#bcbd22"] { fill:#ffd60a; } .vtf-chart polyline[stroke="#bcbd22"] { fill:none; stroke:#ffd60a; }
+.vtf-chart [fill="#7f3fbf"], .vtf-chart [stroke="#7f3fbf"] { fill:#a3a3a3; } .vtf-chart polyline[stroke="#7f3fbf"] { fill:none; stroke:#a3a3a3; }
+.vtf-chart [fill="#2a9d8f"], .vtf-chart [stroke="#2a9d8f"] { fill:#ffe9b0; } .vtf-chart polyline[stroke="#2a9d8f"] { fill:none; stroke:#ffe9b0; }
+
+/* logo: amber-on-black mission tile */
+.gt-logo .kl-bg{fill:#0b0b0b;stroke:rgba(255,176,0,.55);stroke-width:1.3;rx:5px}
+.gt-logo .kl-el{fill:#ffb000}
+.gt-logo .kl-el2{stroke:#ffb000}

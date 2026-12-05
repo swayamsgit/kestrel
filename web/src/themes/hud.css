@@ -1,0 +1,39 @@
+/* Direction I - "HUD": deep navy mission-control, cyan accents, thin lines, Chakra Petch display */
+:root {
+  --font-head:"Chakra Petch",Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --font-body:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --tx:#e2f3ff; --tx2:#8fa8c4; --tx3:#54708f;
+  --bg:#04070f; --bg2:#060b16;
+  --card:rgba(10,18,34,.72); --card2:rgba(16,27,48,.8); --line:rgba(56,189,248,.14); --line2:rgba(56,189,248,.3);
+  --bar-bg:rgba(4,7,15,.8);
+  --nav-bg:rgba(10,18,34,.7); --nav-active-tx:#04121d; --nav-active-bg:#38bdf8; --nav-active-shadow:0 0 16px rgba(56,189,248,.4);
+  --acc:#38bdf8; --acc-soft:rgba(56,189,248,.1); --acc-line:rgba(56,189,248,.45);
+  --bad:#fb7185; --bad-soft:rgba(251,113,133,.1); --bad-line:rgba(251,113,133,.4); --bad-tx:#fda4b3;
+  --sel-tx:#04121d;
+  --btn-bg:linear-gradient(180deg,#4cc9fb,#1d9fe8); --btn-tx:#04121d; --btn-border:0; --btn-shadow:0 0 18px rgba(56,189,248,.3),inset 0 1px 0 rgba(255,255,255,.3);
+  --hover-bg:rgba(56,189,248,.08);
+  --r:6px; --r-sm:4px;
+  --shadow:0 0 0 1px rgba(56,189,248,.06),0 16px 40px rgba(0,0,0,.5);
+  --chart-shadow:0 0 0 1px rgba(56,189,248,.22),0 0 32px rgba(56,189,248,.08);
+}
+body::before { content:""; position:fixed; inset:0; background:
+  radial-gradient(50% 40% at 50% -6%,rgba(56,189,248,.12),transparent 70%),
+  linear-gradient(rgba(56,189,248,.025) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(56,189,248,.025) 1px,transparent 1px);
+  background-size:100% 100%,40px 40px,40px 40px; pointer-events:none; }
+.gt-card { backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); }
+.gt-main::before, .gt-main::after { content:""; position:absolute; width:16px; height:16px; border:1.5px solid var(--acc); pointer-events:none; }
+.gt-main::before { top:-1px; left:-1px; border-right:0; border-bottom:0; }
+.gt-main::after { bottom:-1px; right:-1px; border-left:0; border-top:0; }
+.gt-brand b { font-family:var(--font-head); font-size:18px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--acc); text-shadow:0 0 18px rgba(56,189,248,.5); }
+.gt-card h2, .gt-q { font-family:var(--font-head); letter-spacing:.02em; font-weight:600; }
+.gt-card h3 { font-family:var(--font-head); }
+.gt-bar nav button { font-family:var(--font-head); font-size:12px; letter-spacing:.06em; text-transform:uppercase; }
+.gt-btn { font-family:var(--font-head); text-transform:uppercase; letter-spacing:.1em; font-size:12px; }
+.gt-id { color:var(--acc); }
+.gt-badge.ok { box-shadow:0 0 12px rgba(56,189,248,.25); }
+.gt-bars u { box-shadow:0 0 10px rgba(56,189,248,.5); }
+.gt-numform input, .gt-field input, .gt-field select { color-scheme:dark; }
+.gt-pipe li::before { content:""; width:14px; height:14px; border-radius:50%; background:var(--acc-soft) url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M4 8.5l2.5 2.5L12 5" fill="none" stroke="%2338bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>') center/10px no-repeat; }
+.gt-pipe li.last.no::before { background:var(--bad-soft) url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M5 5l6 6M11 5l-6 6" fill="none" stroke="%23fb7185" stroke-width="2" stroke-linecap="round"/></svg>') center/10px no-repeat; }

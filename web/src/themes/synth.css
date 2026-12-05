@@ -1,0 +1,40 @@
+/* Direction O - "Synthwave": retro-futurism. Sunset gradient, chrome type, hot pink + sun orange, perspective grid */
+:root {
+  --font-head:"Syncopate",Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --font-body:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --tx:#ffe9f6; --tx2:#c9a2d8; --tx3:#7d5f96;
+  --bg:#150826; --bg2:#1d0c33;
+  --card:rgba(35,14,60,.82); --card2:rgba(48,20,80,.85); --line:rgba(255,113,206,.22); --line2:rgba(255,113,206,.42);
+  --bar-bg:rgba(21,8,38,.82);
+  --nav-bg:rgba(35,14,60,.85); --nav-active-tx:#150826; --nav-active-bg:linear-gradient(90deg,#ff71ce,#ffb86b); --nav-active-shadow:0 0 18px rgba(255,113,206,.5);
+  --acc:#ff71ce; --acc-soft:rgba(255,113,206,.13); --acc-line:rgba(255,113,206,.5);
+  --bad:#ff5252; --bad-soft:rgba(255,82,82,.12); --bad-line:rgba(255,82,82,.45); --bad-tx:#ffabab;
+  --sel-tx:#150826;
+  --btn-bg:linear-gradient(90deg,#ff71ce,#ffb86b); --btn-tx:#2b0a3d; --btn-border:0; --btn-shadow:0 0 22px rgba(255,113,206,.4),inset 0 1px 0 rgba(255,255,255,.4);
+  --hover-bg:rgba(255,113,206,.14);
+  --r:12px; --r-sm:7px;
+  --shadow:0 0 0 1px rgba(255,113,206,.08),0 16px 44px rgba(0,0,0,.5);
+  --chart-shadow:0 0 0 1px rgba(255,113,206,.35),0 0 32px rgba(255,113,206,.15);
+}
+body::before { content:""; position:fixed; inset:0; background:
+  radial-gradient(60% 34% at 50% 0%,rgba(255,184,107,.2),transparent 70%),
+  radial-gradient(70% 40% at 50% 4%,rgba(255,113,206,.16),transparent 72%),
+  radial-gradient(40% 34% at 96% 104%,rgba(1,205,254,.13),transparent 70%),
+  linear-gradient(rgba(255,113,206,.05) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(255,113,206,.05) 1px,transparent 1px);
+  background-size:100% 100%,100% 100%,100% 100%,46px 46px,46px 46px; pointer-events:none; }
+.gt-card { backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); }
+.gt-brand b { font-family:var(--font-head); font-size:15px; font-weight:700; letter-spacing:.2em; text-transform:uppercase; background:linear-gradient(180deg,#fff 20%,#ffb86b 45%,#ff71ce 75%); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.gt-card h2, .gt-q { font-family:var(--font-head); letter-spacing:.06em; font-weight:700; }
+.gt-card h2 { font-size:15px; } .gt-q { font-size:14.5px; line-height:1.6; } .gt-q.small { font-size:11px; }
+.gt-card h3 { font-family:var(--font-head); font-size:11px; letter-spacing:.12em; }
+.gt-bar nav button { font-family:var(--font-head); font-size:10px; letter-spacing:.12em; text-transform:uppercase; }
+.gt-btn { font-family:var(--font-head); text-transform:uppercase; letter-spacing:.12em; font-size:10.5px; }
+.gt-stats b { font-family:var(--font-head); font-size:19px; }
+.gt-badge.ok { box-shadow:0 0 14px rgba(255,113,206,.4); }
+.gt-bars u { background:linear-gradient(90deg,#ff71ce,#ffb86b); box-shadow:0 0 12px rgba(255,113,206,.5); }
+.gt-id { color:var(--acc); }
+.gt-numform input, .gt-field input, .gt-field select { color-scheme:dark; }
+.gt-pipe li::before { content:""; width:14px; height:14px; border-radius:50%; background:var(--acc-soft) url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M4 8.5l2.5 2.5L12 5" fill="none" stroke="%23ff71ce" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>') center/10px no-repeat; }
+.gt-pipe li.last.no::before { background:var(--bad-soft) url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M5 5l6 6M11 5l-6 6" fill="none" stroke="%23ff5252" stroke-width="2" stroke-linecap="round"/></svg>') center/10px no-repeat; }

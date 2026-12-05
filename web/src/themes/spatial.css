@@ -1,0 +1,69 @@
+/* Direction S - "Orbital": visionOS spatial depth. A bright neutral room, ceramic panels
+   floating at real z-depths with soft ambient shadows. No glass, no aurora, no dark. */
+:root {
+  --font-head:"Sora",Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --font-body:"Inter Tight",Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --tx:#1d1b16; --tx2:#6b6659; --tx3:#a29c8d;
+  --bg:#ebe9e4; --bg2:#f4f2ee;
+  --card:#f8f7f4; --card2:#ffffff; --line:rgba(29,27,22,.06); --line2:rgba(29,27,22,.12);
+  --bar-bg:rgba(244,242,238,.85);
+  --nav-bg:rgba(255,255,255,.7); --nav-active-tx:#ffffff; --nav-active-bg:#1d1b16; --nav-active-shadow:0 6px 16px rgba(29,27,22,.25);
+  --acc:#0a84ff; --acc-soft:rgba(10,132,255,.09); --acc-line:rgba(10,132,255,.35);
+  --bad:#d70015; --bad-soft:rgba(215,0,21,.06); --bad-line:rgba(215,0,21,.3); --bad-tx:#b00012;
+  --sel-tx:#ffffff;
+  --btn-bg:#1d1b16; --btn-tx:#ffffff; --btn-border:0; --btn-shadow:0 8px 20px rgba(29,27,22,.22);
+  --hover-bg:#ffffff;
+  --r:24px; --r-sm:14px;
+  --shadow:0 1px 2px rgba(29,27,22,.05),0 10px 28px rgba(29,27,22,.09),0 30px 70px rgba(29,27,22,.07);
+  --chart-shadow:0 1px 2px rgba(29,27,22,.05),0 14px 36px rgba(29,27,22,.1);
+}
+body { background:var(--bg); background-image:radial-gradient(120% 90% at 50% 0%,#f7f5f1 0%,#ebe9e4 55%,#e2dfd8 100%); }
+/* z-depth: the workspace floats highest, side panels one level down */
+.gt-main { box-shadow:0 2px 4px rgba(29,27,22,.06),0 24px 60px rgba(29,27,22,.13),0 60px 140px rgba(29,27,22,.1); }
+.gt-side .gt-card { box-shadow:0 1px 2px rgba(29,27,22,.04),0 6px 18px rgba(29,27,22,.07); }
+.gt-card, .gt-bar { border:1px solid var(--line); }
+.gt-bar { border-bottom:1px solid var(--line); }
+.gt-studio { align-items:stretch; min-height:calc(100vh - 215px); }
+.gt-main { display:flex; flex-direction:column; justify-content:center; }
+.gt-side { justify-content:center; }
+.gt-q { font-size:25px; font-weight:700; letter-spacing:-.02em; line-height:1.28; margin:26px 0 16px; }
+.gt-card h3 { text-transform:uppercase; font-size:10.5px; letter-spacing:.12em; color:var(--tx3); font-weight:600; }
+.gt-card h2 { font-size:24px; font-weight:700; letter-spacing:-.02em; }
+.gt-brand b { font-family:var(--font-head); font-size:19px; font-weight:700; letter-spacing:-.01em; color:var(--tx); }
+.gt-stats b { font-family:var(--font-head); }
+.gt-badge.ok { background:rgba(10,132,255,.09); color:#0a84ff; border:1px solid rgba(10,132,255,.3); }
+.gt-chip.on { background:rgba(10,132,255,.1); color:#0a84ff; border-color:rgba(10,132,255,.4); }
+.gt-pipe li::before { content:""; width:14px; height:14px; border-radius:50%; background:var(--acc-soft) url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M4 8.5l2.5 2.5L12 5" fill="none" stroke="%230a84ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>') center/10px no-repeat; }
+.gt-pipe li.last.no::before { background:var(--bad-soft) url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M5 5l6 6M11 5l-6 6" fill="none" stroke="%23d70015" stroke-width="2" stroke-linecap="round"/></svg>') center/10px no-repeat; }
+.gt-btn, .gt-opt, .gt-chip, .gt-seg button, .gt-link { transition:transform .25s cubic-bezier(.2,.7,.3,1),box-shadow .25s ease,background-color .25s ease,border-color .25s ease,color .25s ease; }
+.gt-btn:hover { transform:translateY(-2px) scale(1.01); box-shadow:0 14px 34px rgba(29,27,22,.28); }
+.gt-opt:hover { transform:translateY(-2px); box-shadow:0 10px 26px rgba(29,27,22,.14); }
+.gt-in:focus { border-color:rgba(10,132,255,.5); box-shadow:0 0 0 4px rgba(10,132,255,.14); }
+/* charts rethemed into this world */
+.vtf-chart > rect:first-child { fill:#ffffff; stroke:rgba(29,27,22,.07); rx:14px; }
+.vtf-chart text { fill:#6b6659; }
+.vtf-chart text[font-size="15"] { fill:#1d1b16; }
+.vtf-chart text[font-weight="700"][font-size="12"] { fill:#ffffff; }
+.vtf-chart line[stroke="#e1e0e0"] { stroke:rgba(29,27,22,.07); }
+.vtf-chart line[stroke="#251f21"] { stroke:rgba(29,27,22,.45); }
+.vtf-chart line[stroke="#585254"] { stroke:rgba(29,27,22,.4); }
+.vtf-chart path[stroke="#fff"] { stroke:rgba(255,255,255,.9); }
+.vtf-chart [fill="#e6194b"], .vtf-chart [stroke="#e6194b"] { fill:#0a84ff; } .vtf-chart polyline[stroke="#e6194b"] { fill:none; stroke:#0a84ff; }
+.vtf-chart [fill="#3cb44b"], .vtf-chart [stroke="#3cb44b"] { fill:#5e5ce6; } .vtf-chart polyline[stroke="#3cb44b"] { fill:none; stroke:#5e5ce6; }
+.vtf-chart [fill="#4363d8"], .vtf-chart [stroke="#4363d8"] { fill:#64d2ff; } .vtf-chart polyline[stroke="#4363d8"] { fill:none; stroke:#64d2ff; }
+.vtf-chart [fill="#f58231"], .vtf-chart [stroke="#f58231"] { fill:#ff9f0a; } .vtf-chart polyline[stroke="#f58231"] { fill:none; stroke:#ff9f0a; }
+.vtf-chart [fill="#911eb4"], .vtf-chart [stroke="#911eb4"] { fill:#30d158; } .vtf-chart polyline[stroke="#911eb4"] { fill:none; stroke:#30d158; }
+.vtf-chart [fill="#46f0f0"], .vtf-chart [stroke="#46f0f0"] { fill:#ff6482; } .vtf-chart polyline[stroke="#46f0f0"] { fill:none; stroke:#ff6482; }
+.vtf-chart [fill="#1f77b4"], .vtf-chart [stroke="#1f77b4"] { fill:#0a84ff; } .vtf-chart polyline[stroke="#1f77b4"] { fill:none; stroke:#0a84ff; }
+.vtf-chart [fill="#2ca02c"], .vtf-chart [stroke="#2ca02c"] { fill:#5e5ce6; } .vtf-chart polyline[stroke="#2ca02c"] { fill:none; stroke:#5e5ce6; }
+.vtf-chart [fill="#9467bd"], .vtf-chart [stroke="#9467bd"] { fill:#64d2ff; } .vtf-chart polyline[stroke="#9467bd"] { fill:none; stroke:#64d2ff; }
+.vtf-chart [fill="#e377c2"], .vtf-chart [stroke="#e377c2"] { fill:#ff9f0a; } .vtf-chart polyline[stroke="#e377c2"] { fill:none; stroke:#ff9f0a; }
+.vtf-chart [fill="#17becf"], .vtf-chart [stroke="#17becf"] { fill:#30d158; } .vtf-chart polyline[stroke="#17becf"] { fill:none; stroke:#30d158; }
+.vtf-chart [fill="#8c564b"], .vtf-chart [stroke="#8c564b"] { fill:#ff6482; } .vtf-chart polyline[stroke="#8c564b"] { fill:none; stroke:#ff6482; }
+.vtf-chart [fill="#d62728"], .vtf-chart [stroke="#d62728"] { fill:#0a84ff; } .vtf-chart polyline[stroke="#d62728"] { fill:none; stroke:#0a84ff; }
+.vtf-chart [fill="#ff7f0e"], .vtf-chart [stroke="#ff7f0e"] { fill:#5e5ce6; } .vtf-chart polyline[stroke="#ff7f0e"] { fill:none; stroke:#5e5ce6; }
+.vtf-chart [fill="#8c564b"], .vtf-chart [stroke="#8c564b"] { fill:#64d2ff; } .vtf-chart polyline[stroke="#8c564b"] { fill:none; stroke:#64d2ff; }
+.vtf-chart [fill="#bcbd22"], .vtf-chart [stroke="#bcbd22"] { fill:#ff9f0a; } .vtf-chart polyline[stroke="#bcbd22"] { fill:none; stroke:#ff9f0a; }
+.vtf-chart [fill="#7f3fbf"], .vtf-chart [stroke="#7f3fbf"] { fill:#30d158; } .vtf-chart polyline[stroke="#7f3fbf"] { fill:none; stroke:#30d158; }
+.vtf-chart [fill="#2a9d8f"], .vtf-chart [stroke="#2a9d8f"] { fill:#ff6482; } .vtf-chart polyline[stroke="#2a9d8f"] { fill:none; stroke:#ff6482; }

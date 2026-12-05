@@ -1,0 +1,46 @@
+# Validation report
+
+Tasks: **350** verified, unique tasks (attempted 350, rejected by pixel check 0, duplicates 0).
+
+## Reliable
+
+- Every shipped task passed the pixel round trip: a classical CV reader recovered the data from the PNG alone and re-derived the ground-truth answer (350/350).
+- Negative control: of 213 pictures deliberately altered so the answer changes, the verifier rejected 213 (100.0%).
+
+## Repeatable
+
+- Same seed twice, 70 tasks: identical question and answer in 70, byte-identical PNG in 70.
+
+## Varied
+
+- 350 unique datasets, 220 unique question strings, 20/21 question templates, 34 chart-by-template combinations.
+- Chart-type entropy 2.807 bits (max 2.807), template entropy 3.97 bits. Near-duplicate rate 10.6%. True/False answers split 57.4% majority.
+
+## Benchmark (does the factory tell solvers apart?)
+
+Solvers: a classical CV reader, three *simulated* perception profiles (stand-ins, not real models), and a random prior. Real VLMs plug in through `OpenAICompatSolver`; none was run here.
+
+| solver | overall | easy | medium | hard |
+|---|---|---|---|---|
+| classical-cv (reads pixels) | 100.0% | 100.0% | 100.0% | 100.0% |
+| sim-strong (sigma 3%) | 94.3% | 97.5% | 95.0% | 90.2% |
+| sim-mid (sigma 7%) | 78.0% | 97.5% | 68.9% | 67.0% |
+| sim-weak (sigma 14%) | 63.7% | 89.9% | 52.1% | 48.2% |
+| random-prior | 24.3% | 21.8% | 28.6% | 22.3% |
+
+### Where the simulated mid profile fails most (by skill)
+
+- ranking: 37.5% (n=8)
+- reading: 65.3% (n=72)
+- legend_mapping: 75.0% (n=60)
+- arithmetic: 78.6% (n=56)
+- counting: 79.1% (n=43)
+- extreme: 82.9% (n=35)
+- trend: 93.3% (n=45)
+- comparison: 93.5% (n=31)
+
+Runtime 60.2 s on one CPU core.
+
+## Browser edition (v3.0, kestrel-vtf.pages.dev)
+
+The same generator, verifier and benchmark run in the browser app: Studio (live solving, shareable task links, all-time stats, 60-second sprint), Factory (batch generation; JSONL, CSV, PNG zip, an eval pack zip of images plus eval.jsonl with ready-made prompts/answers/tolerances, and a one-file Python runner that scores any OpenAI-compatible vision endpoint against a pack), Benchmark (in-browser runs exportable as CSV or a Markdown report), Samples (chart/difficulty/seed filters), and Stats (in-browser answer history with accuracy breakdowns and CSV export). In-browser check: 300 of 300 generated tasks passed the drawing check.

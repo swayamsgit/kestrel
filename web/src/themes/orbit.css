@@ -1,0 +1,41 @@
+/* Direction L - "Orbit": clean sci-fi white. Bright airy panels, hairline tech lines, soft blue glow, Michroma display */
+:root {
+  --font-head:"Michroma",Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --font-body:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --tx:#0d1620; --tx2:#54687c; --tx3:#93a5b5;
+  --bg:#f4f7fa; --bg2:#fbfdfe;
+  --card:#ffffff; --card2:#f2f6fa; --line:#dde6ee; --line2:#c6d4e2;
+  --bar-bg:rgba(244,247,250,.85);
+  --nav-bg:#ffffff; --nav-active-tx:#ffffff; --nav-active-bg:#0d1620; --nav-active-shadow:0 0 0 1px #38b6ff,0 0 16px rgba(56,182,255,.5);
+  --acc:#0d94d2; --acc-soft:rgba(13,148,210,.08); --acc-line:rgba(13,148,210,.45);
+  --bad:#e0342f; --bad-soft:rgba(224,52,47,.07); --bad-line:rgba(224,52,47,.35); --bad-tx:#b92a26;
+  --sel-tx:#ffffff;
+  --btn-bg:#0d1620; --btn-tx:#ffffff; --btn-border:0; --btn-shadow:0 0 0 1px rgba(56,182,255,.5),0 4px 18px rgba(13,22,32,.25);
+  --hover-bg:#e8eff5;
+  --r:10px; --r-sm:6px;
+  --shadow:0 1px 2px rgba(13,22,32,.05),0 14px 36px rgba(13,22,32,.08);
+  --chart-shadow:0 0 0 1px #dde6ee,0 10px 26px rgba(13,22,32,.1);
+}
+body::before { content:""; position:fixed; inset:0; background:
+  radial-gradient(52% 42% at 50% -8%,rgba(56,182,255,.14),transparent 70%),
+  linear-gradient(rgba(13,22,32,.03) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(13,22,32,.03) 1px,transparent 1px);
+  background-size:100% 100%,44px 44px,44px 44px; pointer-events:none; }
+.gt-brand b { font-family:var(--font-head); font-size:15px; font-weight:400; letter-spacing:.22em; text-transform:uppercase; }
+.gt-card h2, .gt-q { font-family:var(--font-head); font-weight:400; letter-spacing:.06em; }
+.gt-card h2 { font-size:15px; } .gt-q { font-size:15.5px; line-height:1.5; } .gt-q.small { font-size:11.5px; letter-spacing:.04em; }
+.gt-card h3 { font-family:var(--font-head); font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--tx2); }
+.gt-bar nav button { font-family:var(--font-head); font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; }
+.gt-btn { font-family:var(--font-head); font-size:11px; letter-spacing:.14em; text-transform:uppercase; }
+.gt-btn.alt { background:#fff; color:var(--tx); border:1px solid var(--line2); box-shadow:none; }
+.gt-btn.alt:hover:not(:disabled) { border-color:var(--acc-line); box-shadow:0 0 12px rgba(56,182,255,.25); }
+.gt-main::before, .gt-main::after { content:""; position:absolute; width:14px; height:14px; border:1.5px solid var(--acc); pointer-events:none; }
+.gt-main::before { top:-1px; left:-1px; border-right:0; border-bottom:0; }
+.gt-main::after { bottom:-1px; right:-1px; border-left:0; border-top:0; }
+.gt-badge.ok { box-shadow:0 0 12px rgba(56,182,255,.3); }
+.gt-bars u { box-shadow:0 0 8px rgba(56,182,255,.5); }
+.gt-id { color:var(--acc); }
+.gt-stats b { font-family:var(--font-head); font-size:19px; }
+.gt-pipe li::before { content:""; width:14px; height:14px; border-radius:50%; background:var(--acc-soft) url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M4 8.5l2.5 2.5L12 5" fill="none" stroke="%230d94d2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>') center/10px no-repeat; }
+.gt-pipe li.last.no::before { background:var(--bad-soft) url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M5 5l6 6M11 5l-6 6" fill="none" stroke="%23e0342f" stroke-width="2" stroke-linecap="round"/></svg>') center/10px no-repeat; }

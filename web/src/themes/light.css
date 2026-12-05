@@ -1,0 +1,23 @@
+/* Direction A - "Studio Light": clean editorial SaaS, off-white, ink text, deep emerald accent */
+:root {
+  --font-head:"Plus Jakarta Sans",Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --font-body:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --tx:#18181d; --tx2:#5b5b64; --tx3:#9b9ba3;
+  --bg:#f6f6f4; --bg2:#fafafa;
+  --card:#ffffff; --card2:#f1f1ee; --line:#e5e5e1; --line2:#dadad4;
+  --bar-bg:rgba(246,246,244,.85);
+  --nav-bg:#ffffff; --nav-active-tx:#ffffff; --nav-active-bg:#18181d; --nav-active-shadow:none;
+  --acc:#0c9b6a; --acc-soft:rgba(12,155,106,.09); --acc-line:rgba(12,155,106,.4);
+  --bad:#d4304a; --bad-soft:rgba(212,48,74,.07); --bad-line:rgba(212,48,74,.35); --bad-tx:#b02440;
+  --sel-tx:#ffffff;
+  --btn-bg:linear-gradient(180deg,#15b07c,#0c9b6a); --btn-tx:#ffffff; --btn-border:0; --btn-shadow:0 1px 2px rgba(12,155,106,.35),0 4px 12px rgba(12,155,106,.22);
+  --hover-bg:#e9e9e5;
+  --r:14px; --r-sm:9px;
+  --shadow:0 1px 2px rgba(24,24,29,.05),0 10px 30px rgba(24,24,29,.07);
+  --chart-shadow:0 0 0 1px #e5e5e1,0 8px 24px rgba(24,24,29,.08);
+}
+body::before { content:""; position:fixed; inset:0 0 auto; height:380px; background:radial-gradient(60% 100% at 50% 0%,rgba(12,155,106,.06),transparent 70%); pointer-events:none; }
+.gt-card h2, .gt-q, .gt-brand b, .gt-stats b { letter-spacing:-.02em; }
+.gt-pipe li::before { content:""; width:14px; height:14px; border-radius:50%; background:var(--acc-soft) url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M4 8.5l2.5 2.5L12 5" fill="none" stroke="%230c9b6a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>') center/10px no-repeat; }
+.gt-pipe li.last.no::before { background:var(--bad-soft) url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M5 5l6 6M11 5l-6 6" fill="none" stroke="%23d4304a" stroke-width="2" stroke-linecap="round"/></svg>') center/10px no-repeat; }
