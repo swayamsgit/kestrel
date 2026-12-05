@@ -139,6 +139,11 @@ function Studio() {
         }
     };
     const opts = optionsFor(task);
+    const [toast, setToast] = useState<string | null>(null);
+    useEffect(() => {
+        const S: Record<number, string> = { 3: 'Hat trick: 3 in a row', 5: 'On a roll: 5 in a row', 10: 'Sharp eyes: 10 in a row', 20: 'Unreal: 20 in a row' };
+        if (S[stats.streak]) { setToast(S[stats.streak]); const id = setTimeout(() => setToast(null), 2600); return () => clearTimeout(id); }
+    }, [stats.streak, stats.n]);
     useEffect(() => {
         if (!duelOn || !duel) return;
         setDuel((d) => (d ? { ...d, oppAns: null, oppOk: null, resolved: false, oppAt: null, youAt: null } : d));
@@ -197,6 +202,7 @@ function Studio() {
     };
     const rows = task.chart === 'scatter' ? [] : task.data.categories.map((c, i) => [c, ...Object.keys(task.data.series).map((s) => task.data.series[s][i])]);
     return <div className="gt-studio">
+        {toast && <div className="ks-toast" role="status" id="ks-toast">{toast}</div>}
         <section className="gt-card gt-main">
             <div className="gt-card-head"><span className="gt-chip">{CHART_LABEL[task.chart]}</span><span className="gt-chip neutral">{['Easy', 'Medium', 'Hard', 'Expert'][task.diff - 1]}</span><span className="gt-chip neutral">{task.skill.replace('_', ' ')}</span>{sprint && !sprint.over && <span className="gt-chip on">sprint {sprint.left}s · {sprint.ok}/{sprint.n}</span>}{duelOn && duel && <span className="gt-chip on">duel {duel.you}-{duel.them} vs {duel.opp.name}</span>}{train && <span className="gt-chip on">training: {train.replace('_', ' ')}</span>}{custom && <span className="gt-chip on">custom task</span>}{task.src && <span className="gt-chip on">real data</span>}<span className="gt-id">task {task.id}</span></div>
             <div key={task.id} className="gt-enter"><ChartView t={task} dr={dr} readback={showRead && done !== null ? v.rec : null} /></div>
@@ -215,6 +221,7 @@ function Studio() {
                     <span className="gt-row">{!custom && <button type="button" className="gt-link" onClick={share}>{copied ? 'Link copied' : 'Copy link to this task'}</button>}<button type="button" className="gt-link" id="ks-dlpng" onClick={async () => downloadBlob(`kestrel-${task.id}.png`, await pngFor(task))}>Download chart PNG</button></span></div>
                 : <div className={`gt-result ${done ? 'ok' : 'no'}`} role="status">
                     <b>{done ? 'Correct.' : 'The answer is'}</b> {fmtAnswer(task, task.answer)}{task.atype === 'number' ? ` (within ±${task.tol.toFixed(1)} counts)` : ''}
+                    <button type="button" className="gt-link" id="ks-sharer" onClick={() => { const hs = `#${task.seed}/${task.chart}/${task.diff}${task.src ? '/r' : ''}`; const t = `Kestrel ${CHART_LABEL[task.chart]} task: I ${done ? 'got it right' : 'missed it'}. Try it: ${window.location.origin}${window.location.pathname}${hs}`; try { navigator.clipboard.writeText(t); } catch { /* clipboard blocked */ } setCopied(true); setTimeout(() => setCopied(false), 1600); }}>{copied ? 'Copied' : 'Copy result'}</button>
                     <button type="button" className="gt-btn gt-next" onClick={() => go(seed + 1)}>Next task</button></div>}
         </section>
         <aside className="gt-side">
@@ -747,6 +754,12 @@ function Stats() {
         const lines = ['task,chart,difficulty,skill,correct,seconds,when', ...hist.map((h) => [h.id, h.chart, h.diff, h.skill, h.ok ? 1 : 0, h.secs, new Date(h.ts).toISOString()].join(','))];
         downloadText('kestrel-history.csv', lines.join('\n'), 'text/csv');
     };
+    const exportMd = () => {
+        const pct = (o: number, t: number) => (t ? `${Math.round((100 * o) / t)}%` : '-');
+        const sec = (title: string, rows: { label: string; o: number; t: number }[]) => [`## ${title}`, '', '| Group | Correct | Total | Accuracy |', '|---|---|---|---|', ...rows.map((r) => `| ${r.label} | ${r.o} | ${r.t} | ${pct(r.o, r.t)} |`), ''];
+        const md = ['# Kestrel stats report', '', `Answers: ${n}. Correct: ${ok} (${pct(ok, n)}).`, '', ...sec('By chart', by('chart', (v) => CHART_LABEL[v as ChartType] || v)), ...sec('By skill', by('skill', (v) => v.replace('_', ' '))), ...sec('By difficulty', by('diff', (v) => ['Easy', 'Medium', 'Hard', 'Expert'][Number(v) - 1] || v))].join('\n');
+        downloadText('kestrel-stats.md', md, 'text/markdown');
+    };
     const clear = () => { try { localStorage.removeItem('kestrel-history'); localStorage.removeItem('kestrel-alltime'); localStorage.removeItem('kestrel-duels'); } catch { /* private mode */ } setHist([]); };
     const ticks = hist.slice(-48);
     return <div className="gt-page">
@@ -772,7 +785,7 @@ function Stats() {
                 <h3 className="gt-sub">Recent</h3>
                 <div className="gt-scroll"><table className="gt-table wide"><thead><tr><th>Task</th><th>Chart</th><th>Difficulty</th><th>Skill</th><th>Result</th><th>Time</th></tr></thead>
                     <tbody>{hist.slice(-12).reverse().map((h, i) => <tr key={h.id + i}><td>{h.id}</td><td>{CHART_LABEL[h.chart]}</td><td>{['Easy', 'Medium', 'Hard', 'Expert'][h.diff - 1]}</td><td>{h.skill.replace('_', ' ')}</td><td>{h.ok ? 'correct' : 'missed'}</td><td>{h.secs}s</td></tr>)}</tbody></table></div>
-                <div className="gt-row btns"><button type="button" className="gt-btn alt" onClick={exportCsv}>Export history (CSV)</button>
+                <div className="gt-row btns"><button type="button" className="gt-btn alt" onClick={exportCsv}>Export history (CSV)</button><button type="button" className="gt-btn alt" onClick={exportMd}>Export report (Markdown)</button>
                     <button type="button" className="gt-link" onClick={clear}>Clear stored stats</button></div>
             </>}
         </section>
@@ -807,6 +820,7 @@ function App() {
         return () => { window.removeEventListener('pointermove', mv); cancelAnimationFrame(raf); };
     }, []);
     useEffect(() => { document.documentElement.dataset.tab = tab; }, [tab]);
+    useEffect(() => { const l = tabs.find(([k]) => k === tab); document.title = l ? `${l[1]} - Kestrel` : 'Kestrel: chart tests with verified answers'; }, [tab]);
     const [tour, setTour] = useState(() => { try { return !localStorage.getItem('kestrel-toured') && !window.location.hash; } catch { return false; } });
     const [pal, setPal] = useState(false);
     const [help, setHelp] = useState(false);
@@ -826,6 +840,8 @@ function App() {
         ...tabs.map(([k, l]) => ({ id: 'go-' + k, label: `Go to ${l}`, hint: 'section', run: () => setTab(k) })),
         { id: 'tour', label: 'Replay the welcome tour', run: () => setTour(true) },
         { id: 'keys', label: 'Show keyboard shortcuts', hint: '?', run: () => setHelp(true) },
+        ...CHARTS_ALL.map((c) => ({ id: 'chart-' + c, label: `Studio: ${CHART_LABEL[c]} task`, hint: 'quick start', run: () => { setTab('studio'); window.location.hash = `#${Math.floor(Math.random() * 90000) + 1}/${c}/2`; } })),
+        { id: 'realtask', label: 'Studio: real World Bank data task', hint: 'quick start', run: () => { setTab('studio'); window.location.hash = `#${Math.floor(Math.random() * 90000) + 1}/bar/2/r`; } },
         { id: 'explain', label: 'How answers are verified', run: () => setExplain(true) },
         { id: 'calm', label: 'Toggle reduced motion', run: () => { const on = document.documentElement.classList.toggle('ks-calm'); try { if (on) localStorage.setItem('kestrel-calm', '1'); else localStorage.removeItem('kestrel-calm'); } catch { /* private mode */ } } },
         { id: 'copy', label: 'Copy link to Kestrel', run: () => { try { navigator.clipboard.writeText('https://kestrel-vtf.pages.dev/'); } catch { /* clipboard blocked */ } } },
@@ -837,11 +853,12 @@ function App() {
         {pal && <Palette cmds={cmds} onClose={() => setPal(false)} />}
         {help && <Help onClose={() => setHelp(false)} />}
         {explain && <Explain onClose={() => setExplain(false)} />}
+        <a className="ks-skip" href="#ks-main" onClick={(e) => { e.preventDefault(); document.getElementById('ks-main')?.focus(); }}>Skip to content</a>
         <header className="gt-bar">
             <div className="gt-brand"><Logo /><div><b>Kestrel</b></div><span className="gt-live"><i />live</span><button type="button" className="ks-kbtn" aria-label="Open command palette" onClick={() => setPal(true)}>Ctrl K</button></div>
             <nav aria-label="Sections" ref={(el) => { el?.querySelector('[aria-current="page"]')?.scrollIntoView({ inline: 'center', block: 'nearest' }); }}>{tabs.map(([k, l]) => <button key={k} type="button" aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)}>{l}</button>)}</nav>
         </header>
-        <main key={tab} className="gt-fade">{tab === 'studio' ? <Studio /> : tab === 'factory' ? <Factory onPractice={(t) => { try { localStorage.setItem('kestrel-custom', JSON.stringify(t)); } catch { /* private mode */ } setTab('studio'); }} /> : tab === 'bench' ? <Bench /> : tab === 'lab' ? <Lab /> : tab === 'code' ? <CodeLab /> : tab === 'quiz' ? <Quiz /> : tab === 'data' ? <Data /> : tab === 'stats' ? <Stats /> : <About />}</main>
+        <main key={tab} id="ks-main" tabIndex={-1} className="gt-fade">{tab === 'studio' ? <Studio /> : tab === 'factory' ? <Factory onPractice={(t) => { try { localStorage.setItem('kestrel-custom', JSON.stringify(t)); } catch { /* private mode */ } setTab('studio'); }} /> : tab === 'bench' ? <Bench /> : tab === 'lab' ? <Lab /> : tab === 'code' ? <CodeLab /> : tab === 'quiz' ? <Quiz /> : tab === 'data' ? <Data /> : tab === 'stats' ? <Stats /> : <About />}</main>
     </div>;
 }
 

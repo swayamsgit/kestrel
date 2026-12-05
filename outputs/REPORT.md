@@ -47,3 +47,4 @@ The same generator, verifier and benchmark run in the browser app: Studio (live 
 - Welcome tour, Ctrl/Cmd+K command palette, shortcuts dialog (UI only; verifier unchanged).
 - Studio chart PNG download; daily challenge and random task via palette (UI only; verifier unchanged).
 - Verification explainer dialog; reduced-motion toggle (persisted); Open Graph/theme-color metadata (UI only; verifier unchanged).
+- Palette quick starts per chart type and real-data task; Copy result; streak toasts; Stats Markdown report; per-tab page title; skip link (UI only; verifier unchanged).

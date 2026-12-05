@@ -263,3 +263,10 @@ html[data-tab="stats"] { --glow: rgba(16,185,129,.08); }
 
 .ks-calm *, .ks-calm *::before, .ks-calm *::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; }
 .ks-steps { margin:10px 0 12px; padding-left:20px; display:grid; gap:8px; font-size:14px; line-height:1.5; }
+
+.ks-skip { position:absolute; left:8px; top:-60px; z-index:100; padding:8px 12px; background:var(--accent,#ffb000); color:#000; border-radius:4px; font-weight:600; text-decoration:none; }
+.ks-skip:focus { top:8px; }
+#ks-main:focus { outline:none; }
+
+.ks-toast { position:fixed; left:50%; bottom:28px; transform:translateX(-50%); z-index:60; padding:10px 18px; border:1px solid var(--accent,#ffb000); background:#0c0c0c; color:var(--accent,#ffb000); border-radius:6px; font-weight:600; letter-spacing:.02em; animation:ks-in .25s ease-out; }
+@keyframes ks-in { from { opacity:0; transform:translate(-50%,8px); } to { opacity:1; transform:translate(-50%,0); } }

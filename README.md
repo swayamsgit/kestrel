@@ -98,3 +98,10 @@ After answering a task in Studio, "See what the verifier read" overlays amber ma
 - Palette: "How answers are verified" opens a five-step explainer of generate, draw, read back, compare, replay.
 - Palette: "Toggle reduced motion" turns all animation off and remembers the choice (the OS reduced-motion setting is always honored too).
 - Page now carries Open Graph and theme-color metadata for link previews.
+
+## Polish batch: quick starts, streak toasts, report export, accessibility
+- Palette quick starts: "Studio: <chart> task" for every chart type, plus a real World Bank data task.
+- Studio: "Copy result" shares a one-line result with a link that replays the same task (no answer included).
+- Streak toasts at 3, 5, 10 and 20 correct in a row.
+- Stats: "Export report (Markdown)" with accuracy by chart, skill and difficulty.
+- The page title follows the active tab. A "Skip to content" link appears on first Tab.
