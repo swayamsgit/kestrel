@@ -277,3 +277,7 @@ html[data-tab="stats"] { --glow: rgba(16,185,129,.08); }
   .gt-card { border:1px solid #bbb !important; break-inside:avoid; }
   * { animation:none !important; transition:none !important; }
 }
+.k3-wrap { touch-action:none; cursor:grab; user-select:none; }
+.k3-wrap:active { cursor:grabbing; }
+.k3-sl { display:inline-flex; align-items:center; gap:8px; font-size:12.5px; color:var(--tx2); }
+.k3-sl input { width:130px; accent-color:var(--acc); }

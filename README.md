@@ -113,3 +113,13 @@ After answering a task in Studio, "See what the verifier read" overlays amber ma
 
 ## Go-to hotkeys
 - Press G then S, F, B, L, C, Q, D, T or A to jump to Studio, Factory, Benchmark, Lab, Code, Quiz, Samples, Stats or About. Listed in the "?" dialog.
+
+## 3D charts (new tab: 3D)
+Three 3D forms: 3D bar, 3D pie and 3D surface. Drag to rotate, or use the yaw and pitch sliders or Auto-rotate.
+
+How 3D is verified, exactly: the view is an orthographic projection with a printed yaw, pitch and scale. The reader never sees the data. It measures only projected shapes.
+- Bars and surface points: the vertical screen distance from the floor point to the top point. It divides by the known scale and by cos(pitch) (the vertical foreshortening) and maps that to the axis range.
+- Pies: the screen position of each slice boundary on the rim. It undoes the known tilt (the ellipse squash) and the known start angle, then converts angles to shares.
+- The answer is then recomputed from what was read and compared with the ground truth.
+- "Verify 144 angles" sweeps 36 yaws at 4 pitches and checks every view. After answering, "See what the verifier read" overlays the measured values in amber.
+- Bulk check (tests/bulk3d.ts): 16,800 of 16,800 drawings verified (3 forms x 800 seeds x 7 views), max recovery error 6e-13.
