@@ -232,7 +232,7 @@ function Studio() {
                 <dl className="gt-dl">
                     <dt>Ground truth</dt><dd>{done !== null ? fmtAnswer(task, task.answer) : 'hidden until you answer'}</dd>
                     <dt>Read from drawing</dt><dd>{done !== null ? fmtAnswer(task, v.recovered) : 'hidden until you answer'}</dd>
-                    <dt>Data error</dt><dd>{task.chart === 'scatter' ? `${v.err} points off` : `${v.err.toFixed(3)} ${task.data.unit}`}</dd>
+                    <dt>Data error</dt><dd>{task.chart === 'scatter' ? `${v.err} points off` : task.chart === 'pie' ? `${v.err.toFixed(3)} pp of share` : `${v.err.toFixed(3)} ${task.data.unit}`}</dd>
                     <dt>Template</dt><dd>{task.template}</dd><dt>Skill</dt><dd>{task.skill.replace('_', ' ')}</dd>
                 </dl>
                 {rows.length > 0 && <><button type="button" className="gt-link" onClick={() => setShowData(!showData)}>{showData ? 'Hide' : 'Show'} underlying data</button>
@@ -387,7 +387,7 @@ function VerifyAny() {
                         <dt>Task</dt><dd>{res.t.id}</dd>
                         <dt>Stated answer</dt><dd>{fmtAnswer(res.t, res.t.answer)}</dd>
                         <dt>Read from drawing</dt><dd>{fmtAnswer(res.t, res.v.recovered)}</dd>
-                        <dt>Data error</dt><dd>{res.t.chart === 'scatter' ? `${res.v.err} points off` : res.v.err.toFixed(3)}</dd>
+                        <dt>Data error</dt><dd>{res.t.chart === 'scatter' ? `${res.v.err} points off` : res.t.chart === 'pie' ? `${res.v.err.toFixed(3)} pp of share` : res.v.err.toFixed(3)}</dd>
                     </dl>
                 </div>
             </div>

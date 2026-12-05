@@ -153,7 +153,7 @@ export function ChartView({ t, dr, canonical }: { t: Task; dr: Drawing; canonica
         {t.chart === 'pie' ? <>
             {shown.map((s, i) => s.k === 'wedge' && <path key={i} className="ks-wedge" style={{ transformOrigin: `${dr.pie!.cx}px ${dr.pie!.cy}px`, animationDelay: `${i * 90}ms` }} d={arc(dr.pie!.cx, dr.pie!.cy, dr.pie!.R, s.a0, s.a1)} fill={s.fill} stroke="#fff" strokeWidth={1.5} />)}
             {t.style.labels && shown.map((s, i) => { if (s.k !== 'wedge') return null; const m = (s.a0 + s.a1) / 2, a = (Math.PI / 180) * (90 - 360 * m); return <text key={'l' + i} className="ks-fade ks-late" x={dr.pie!.cx + 0.6 * dr.pie!.R * Math.cos(a)} y={dr.pie!.cy - 0.6 * dr.pie!.R * Math.sin(a) + 4} textAnchor="middle" fontSize={12} fontWeight={700} fill="#fff">{Math.round((s.a1 - s.a0) * 100)}%</text>; })}
-            {d.categories.map((c, i) => <g key={c} className="ks-fade" style={{ animationDelay: `${200 + i * 60}ms` }} transform={`translate(430 ${150 + i * 24})`}><rect width={14} height={14} fill={pal[i]} /><text x={22} y={12} fontSize={13} fill="#251f21">{c}</text></g>)}
+            {d.categories.map((c, i) => <g key={c} className="ks-fade" style={{ animationDelay: `${200 + i * 60}ms` }} transform={`translate(430 ${150 + i * 24})`}><rect width={14} height={14} fill={canonical ? pal[i] : DYN[i % 6]} /><text x={22} y={12} fontSize={13} fill="#251f21">{c}</text></g>)}
         </> : <>
             {ticks.map((v) => horiz
                 ? <g key={v} className="ks-fade">{t.style.grid && <line x1={vp(v)} x2={vp(v)} y1={PT} y2={PB} stroke="#e1e0e0" />}<text x={vp(v)} y={PB + 16} textAnchor="middle" fontSize={11} fill="#585254">{Math.round(v * 10) / 10}</text></g>

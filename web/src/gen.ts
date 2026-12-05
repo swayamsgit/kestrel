@@ -347,7 +347,11 @@ export function verify(t: Task, dr: Drawing) {
     const rec = readBack(t, dr);
     let err = 0;
     if (t.chart === 'scatter') err = Math.abs(rec.points.length - t.data.points.length);
-    else for (const s of Object.keys(t.data.series)) t.data.series[s].forEach((x, i) => (err = Math.max(err, Math.abs(x - rec.series[s][i]) || 0)));
+    else if (t.chart === 'pie') {
+        // Pie read-back is in share-of-total percent, so compare like with like.
+        const nm = Object.keys(t.data.series)[0], v = t.data.series[nm], tot = v.reduce((a, b) => a + b, 0) || 1;
+        v.forEach((x, i) => (err = Math.max(err, Math.abs((x / tot) * 100 - rec.series[nm][i]) || 0)));
+    } else for (const s of Object.keys(t.data.series)) t.data.series[s].forEach((x, i) => (err = Math.max(err, Math.abs(x - rec.series[s][i]) || 0)));
     const pred = answerFrom(t, rec);
     return { ok: isCorrect(t, pred), recovered: pred, rec, err };
 }
