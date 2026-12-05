@@ -260,3 +260,6 @@ html[data-tab="stats"] { --glow: rgba(16,185,129,.08); }
 .ks-kbtn:hover { color:var(--acc); border-color:var(--acc-line); }
 @media (max-width: 760px) { .ks-kbtn { display:none; } }
 @media (prefers-reduced-motion: reduce) { .ks-overlay, .ks-modal, .ks-pal { animation:none; } }
+
+.ks-calm *, .ks-calm *::before, .ks-calm *::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; }
+.ks-steps { margin:10px 0 12px; padding-left:20px; display:grid; gap:8px; font-size:14px; line-height:1.5; }

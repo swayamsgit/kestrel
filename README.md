@@ -93,3 +93,8 @@ After answering a task in Studio, "See what the verifier read" overlays amber ma
 ## Chart PNG download, daily challenge, random task
 - Studio: "Download chart PNG" saves the current task's chart (canonical render, no answer shown).
 - Palette: "Daily challenge" opens a task seeded from today's date (same for everyone, shareable link). "Random Studio task" jumps to a fresh one.
+
+## Verification explainer, reduced-motion toggle, share metadata
+- Palette: "How answers are verified" opens a five-step explainer of generate, draw, read back, compare, replay.
+- Palette: "Toggle reduced motion" turns all animation off and remembers the choice (the OS reduced-motion setting is always honored too).
+- Page now carries Open Graph and theme-color metadata for link previews.

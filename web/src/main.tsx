@@ -6,7 +6,7 @@ import { ChartView, optionsFor } from './chart';
 import { PY } from './results';
 import { CodeLab } from './code';
 import { Quiz, parseQuizHash } from './quiz';
-import { Help, Palette, Tour, type Cmd } from './extras';
+import { Explain, Help, Palette, Tour, type Cmd } from './extras';
 import { csvFor, downloadBlob, downloadText, evalPackJsonl, jsonlFor, pngFor, runnerPy, taskRecord, zipStore } from './xport';
 import './app.css';
 
@@ -810,6 +810,8 @@ function App() {
     const [tour, setTour] = useState(() => { try { return !localStorage.getItem('kestrel-toured') && !window.location.hash; } catch { return false; } });
     const [pal, setPal] = useState(false);
     const [help, setHelp] = useState(false);
+    const [explain, setExplain] = useState(false);
+    useEffect(() => { try { if (localStorage.getItem('kestrel-calm')) document.documentElement.classList.add('ks-calm'); } catch { /* private mode */ } }, []);
     const closeTour = () => { setTour(false); try { localStorage.setItem('kestrel-toured', '1'); } catch { /* private mode */ } };
     useEffect(() => {
         const h = (e: KeyboardEvent) => {
@@ -824,6 +826,8 @@ function App() {
         ...tabs.map(([k, l]) => ({ id: 'go-' + k, label: `Go to ${l}`, hint: 'section', run: () => setTab(k) })),
         { id: 'tour', label: 'Replay the welcome tour', run: () => setTour(true) },
         { id: 'keys', label: 'Show keyboard shortcuts', hint: '?', run: () => setHelp(true) },
+        { id: 'explain', label: 'How answers are verified', run: () => setExplain(true) },
+        { id: 'calm', label: 'Toggle reduced motion', run: () => { const on = document.documentElement.classList.toggle('ks-calm'); try { if (on) localStorage.setItem('kestrel-calm', '1'); else localStorage.removeItem('kestrel-calm'); } catch { /* private mode */ } } },
         { id: 'copy', label: 'Copy link to Kestrel', run: () => { try { navigator.clipboard.writeText('https://kestrel-vtf.pages.dev/'); } catch { /* clipboard blocked */ } } },
         { id: 'daily', label: 'Daily challenge (same task for everyone today)', run: () => { const d = new Date(), seed = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(), ch = ['bar', 'hbar', 'grouped_bar', 'line', 'pie', 'scatter', 'lollipop', 'area', 'donut'][seed % 9]; setTab('studio'); window.location.hash = `#${seed}/${ch}/2`; } },
         { id: 'random', label: 'Random Studio task', run: () => { setTab('studio'); window.location.hash = `#${Math.floor(Math.random() * 90000) + 1}/bar/2`; } },
@@ -832,6 +836,7 @@ function App() {
         {tour && <Tour onClose={closeTour} />}
         {pal && <Palette cmds={cmds} onClose={() => setPal(false)} />}
         {help && <Help onClose={() => setHelp(false)} />}
+        {explain && <Explain onClose={() => setExplain(false)} />}
         <header className="gt-bar">
             <div className="gt-brand"><Logo /><div><b>Kestrel</b></div><span className="gt-live"><i />live</span><button type="button" className="ks-kbtn" aria-label="Open command palette" onClick={() => setPal(true)}>Ctrl K</button></div>
             <nav aria-label="Sections" ref={(el) => { el?.querySelector('[aria-current="page"]')?.scrollIntoView({ inline: 'center', block: 'nearest' }); }}>{tabs.map(([k, l]) => <button key={k} type="button" aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)}>{l}</button>)}</nav>
