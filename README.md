@@ -53,3 +53,14 @@ The three `sim-` solvers are a noise model of imperfect reading, not real models
 - Browser edition (v3.4): seven tabs - Studio (solve live, streaks, timing, shareable task links, all-time stats, 60-second sprint mode, duels against simulated solver profiles, training mode that targets your weakest skill from your answer history), Factory (build a custom task from your own numbers with read-back verification; re-verify any exported JSONL row independently; batch-generate verified datasets; export JSONL, CSV, PNG zip, an eval pack zip, or a one-file Python runner that scores any OpenAI-compatible vision endpoint against a pack), Benchmark (score solver profiles in-browser; import one or two real models' results.json files to rank or compare them next to the profiles; export CSV or a Markdown report), Lab (a live ablation study: the same verified tasks re-drawn with labels removed, axis truncated or gridlines removed, scored per condition to show what presentation alone does to reader accuracy), Samples (filter by chart type, difficulty and seed), Stats (in-browser answer history: accuracy by chart, difficulty and skill, duel record, CSV export), About.
 - Python package: the module is named `vtf` (kept for import stability). Run `python -m vtf.cli --help`.
 - The simulated solvers (sim-*) are noise models, not real AI models.
+
+## Real-world data (browser app)
+
+Studio and Factory can draw tasks from real public data instead of the synthetic generator.
+
+- Source: World Bank, World Development Indicators, https://data.worldbank.org, licensed CC BY 4.0.
+- Indicators: SP.POP.TOTL (population), SP.DYN.LE00.IN (life expectancy at birth), EG.FEC.RNEW.ZS (renewable energy share of final energy use), IT.NET.USER.ZS (individuals using the Internet), NY.GDP.PCAP.CD (GDP per capita, current US$).
+- Countries: India, China, USA, Brazil, Japan, Germany, Nigeria, Indonesia, Kenya. Years: up to the 12 most recent with a value for all nine (2010 to 2022; 2010 to 2021 for renewables).
+- Fetched from api.worldbank.org on 2026-12-05 (database last updated 2026-11-11), bundled in `web/src/realdata.ts` so the app runs offline. Values are the published figures, only rescaled (millions, US$ thousands) and rounded. Nothing is estimated or invented.
+- Bar, horizontal bar, grouped bar, line and pie draw from it; scatter and stacked bar stay synthetic (no meaningful real equivalent). Every real task is drawn and read back like any other: 1,000 real tasks across those five chart types verified 1,000 of 1,000 in testing.
+- Exported JSONL rows from real tasks carry a `source` field. The Python package does not include the real datasets.

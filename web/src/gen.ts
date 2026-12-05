@@ -7,12 +7,13 @@ export const CHART_LABEL: Record<ChartType, string> = {
     bar: 'Bar', hbar: 'Horizontal bar', grouped_bar: 'Grouped bar', stacked_bar: 'Stacked bar', line: 'Line', pie: 'Pie', scatter: 'Scatter',
 };
 
+import { REAL } from './realdata';
 export type Data = { categories: string[]; series: Record<string, number[]>; unit: string; points: number[][]; xl: string; yl: string; mode: string };
 export type Style = { labels: boolean; grid: boolean; truncate: boolean; palette: number };
 export type AnswerType = 'category' | 'number' | 'boolean' | 'count' | 'choice';
 export type Task = {
     id: string; seed: number; chart: ChartType; diff: 1 | 2 | 3; template: string; skill: string; question: string;
-    answer: string | number | boolean; atype: AnswerType; tol: number; params: any; data: Data; style: Style; title: string; options: string[];
+    answer: string | number | boolean; atype: AnswerType; tol: number; params: any; data: Data; style: Style; title: string; options: string[]; src?: string;
 };
 
 // ---------------------------------------------------------------- random
@@ -58,7 +59,34 @@ const DIFF = {
 const niceCeil = (v: number) => { const mag = 10 ** Math.floor(Math.log10(Math.max(v, 1))); for (const m of [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) if (m * mag >= v) return m * mag; return 10 * mag; };
 
 // ---------------------------------------------------------------- data
-function genData(r: R, chart: ChartType, diff: 1 | 2 | 3): { data: Data; title: string } {
+function genReal(r: R, chart: ChartType, diff: 1 | 2 | 3): { data: Data; title: string; src: string } {
+    const d = DIFF[diff];
+    const codes = chart === 'pie' ? ['SP.POP.TOTL'] : Object.keys(REAL);
+    const code = r.pick(codes), ind = REAL[code];
+    const countries = Object.keys(ind.values), ny = ind.years.length;
+    const src = `World Bank WDI ${code}`;
+    const mk = (cats: string[], series: Record<string, number[]>, title: string) => ({ data: { categories: cats, series, unit: ind.unit, points: [], xl: '', yl: '', mode: 'real' } as Data, title, src });
+    if (chart === 'line') {
+        const k = Math.min(ny, r.int(d.ncat[0], d.ncat[1]) + 1), y0 = ny - k;
+        const nser = d.nser === 1 ? 2 : d.nser;
+        const cs = r.shuffle(countries).slice(0, nser);
+        const series: Record<string, number[]> = {}; cs.forEach((c) => (series[c] = ind.values[c].slice(y0)));
+        return mk(ind.years.slice(y0).map(String), series, `${ind.title}, ${ind.years[y0]} to ${ind.years[ny - 1]}`);
+    }
+    const n = Math.min(r.int(d.ncat[0], d.ncat[1]), chart === 'pie' ? 6 : 9, countries.length);
+    const cats = r.shuffle(countries).slice(0, n);
+    if (chart === 'grouped_bar') {
+        const nser = d.nser === 1 ? 2 : d.nser;
+        const idx = nser === 2 ? [ny - 1 - 6, ny - 1] : [ny - 1 - 10, ny - 1 - 5, ny - 1].filter((i) => i >= 0);
+        const series: Record<string, number[]> = {};
+        idx.forEach((i) => (series[String(ind.years[i])] = cats.map((c) => ind.values[c][i])));
+        return mk(cats, series, `${ind.title} by country`);
+    }
+    return mk(cats, { [ind.title]: cats.map((c) => ind.values[c][ny - 1]) }, `${ind.title} by country, ${ind.years[ny - 1]}`);
+}
+
+function genData(r: R, chart: ChartType, diff: 1 | 2 | 3, real = false): { data: Data; title: string; src?: string } {
+    if (real && chart !== 'scatter' && chart !== 'stacked_bar') return genReal(r, chart, diff);
     const d = DIFF[diff];
     if (chart === 'scatter') return genScatter(r, diff);
     const [title, pool, unit, lohi] = r.pick(THEMES);
@@ -210,13 +238,13 @@ export const TEMPLATES: Tpl[] = [
       build: (_r, d) => (d.mode === 'clusters' ? {} : null), text: () => 'How many separate clusters of points are there?', answer: (d) => components(d.points, 14) },
 ];
 
-export function makeTask(seed: number, chart?: ChartType, diff?: 1 | 2 | 3): Task {
+export function makeTask(seed: number, chart?: ChartType, diff?: 1 | 2 | 3, real = false): Task {
     const r = rng(seed);
     const c = chart ?? r.pick(CHARTS);
     const df = (diff ?? r.pick([1, 2, 3])) as 1 | 2 | 3;
     const cfg = DIFF[df];
     for (let attempt = 0; attempt < 400; attempt++) {
-        const { data, title } = genData(r, c, df);
+        const { data, title, src } = genData(r, c, df, real);
         for (const t of r.shuffle(TEMPLATES.filter((x) => x.charts.includes(c)))) {
             const p = t.build(r, data, cfg.gap, c);
             if (p === null) continue;
@@ -224,7 +252,7 @@ export function makeTask(seed: number, chart?: ChartType, diff?: 1 | 2 | 3): Tas
             const answer = t.answer(data, p);
             let h = 0; const key = JSON.stringify([c, data, t.id, p]); for (let i = 0; i < key.length; i++) h = (Math.imul(h, 31) + key.charCodeAt(i)) >>> 0;
             return { id: h.toString(16).padStart(8, '0'), seed, chart: c, diff: df, template: t.id, skill: t.skill, question: t.text(data, p), answer, atype: t.atype,
-                tol: t.tol ? t.tol(data, p) : 0, params: p, data, style, title, options: t.options ?? [] };
+                tol: t.tol ? t.tol(data, p) : 0, params: p, data, style, title, options: t.options ?? [], ...(src ? { src } : {}) };
         }
     }
     throw new Error('no task');

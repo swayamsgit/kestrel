@@ -7,7 +7,7 @@ export function taskRecord(t: Task) {
     return {
         id: t.id, chart: t.chart, difficulty: t.diff, template: t.template, skill: t.skill,
         question: t.question, answer: t.answer, answer_type: t.atype, tolerance: t.tol,
-        title: t.title, options: t.options, data: t.data, params: t.params,
+        title: t.title, options: t.options, data: t.data, params: t.params, ...(t.src ? { source: t.src + ' (World Bank, CC BY 4.0)' } : {}),
     };
 }
 

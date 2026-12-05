@@ -214,3 +214,4 @@ html[data-tab="stats"] { --glow: rgba(16,185,129,.08); }
 @keyframes ks-shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 .gt-bars u { transition: width .7s cubic-bezier(.22,.9,.28,1); animation: ks-grow-x .8s cubic-bezier(.22,.9,.28,1) backwards; transform-origin: 0 50%; }
 @media (prefers-reduced-motion: reduce) { body::after { display: none; } .gt-progress i, .gt-live i { animation: none !important; } }
+.gt-src a, .gt-prose a, .gt-hint a { color: var(--acc); }

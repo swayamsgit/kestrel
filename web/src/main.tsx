@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { REAL_SOURCE } from './realdata';
 import { CHARTS, CHART_LABEL, PROFILES, TEMPLATES, draw, fmtAnswer, isCorrect, makeTask, randomPrior, rng, simulate, verify, type ChartType, type Data as DataT, type Profile, type Task } from './gen';
 import { ChartView, optionsFor } from './chart';
 import { PY } from './results';
@@ -45,12 +46,12 @@ function Logo() {
     </svg>;
 }
 
-function hashTask(): { seed: number; chart: ChartType; diff: 1 | 2 | 3 } | null {
-    const m = /^#(\d+)\/([a-z_]+)\/([123])$/.exec(window.location.hash);
+function hashTask(): { seed: number; chart: ChartType; diff: 1 | 2 | 3; real: boolean } | null {
+    const m = /^#(\d+)\/([a-z_]+)\/([123])(\/r)?$/.exec(window.location.hash);
     if (!m) return null;
     const chart = m[2] as ChartType;
     if (!CHARTS.includes(chart)) return null;
-    return { seed: Number(m[1]), chart, diff: Number(m[3]) as 1 | 2 | 3 };
+    return { seed: Number(m[1]), chart, diff: Number(m[3]) as 1 | 2 | 3, real: !!m[4] };
 }
 
 type DuelState = { opp: Profile; you: number; them: number; target: number; over: boolean; oppAns: any; oppOk: boolean | null; resolved: boolean; oppAt: number | null; youAt: number | null };
@@ -61,6 +62,7 @@ function Studio() {
     const [chart, setChart] = useState<ChartType | 'any'>(shared ? shared.chart : 'bar');
     const [diff, setDiff] = useState<1 | 2 | 3>(shared ? shared.diff : 2);
     const [seed, setSeed] = useState(shared ? shared.seed : 7);
+    const [real, setReal] = useState(shared ? shared.real : false);
     const [picked, setPicked] = useState<string | null>(null);
     const [num, setNum] = useState('');
     const [done, setDone] = useState<null | boolean>(null);
@@ -80,12 +82,12 @@ function Studio() {
         if (custom) return custom;
         if (train) {
             for (let s = seed; s < seed + 400; s++) {
-                const t = makeTask(s, chart === 'any' ? undefined : chart, diff);
+                const t = makeTask(s, chart === 'any' ? undefined : chart, diff, real);
                 if (t.skill === train) return t;
             }
         }
-        return makeTask(seed, chart === 'any' ? undefined : chart, diff);
-    }, [custom, train, seed, chart, diff]);
+        return makeTask(seed, chart === 'any' ? undefined : chart, diff, real);
+    }, [custom, train, seed, chart, diff, real]);
     const weakest = useMemo(() => {
         try {
             const h = JSON.parse(localStorage.getItem('kestrel-history') || '[]');
@@ -182,16 +184,18 @@ function Studio() {
         return () => clearTimeout(id);
     }, [sprint]);
     const share = () => {
-        const link = `${window.location.origin}${window.location.pathname}#${task.seed}/${task.chart}/${task.diff}`;
-        window.history.replaceState(null, '', `#${task.seed}/${task.chart}/${task.diff}`);
+        const hs = `#${task.seed}/${task.chart}/${task.diff}${task.src ? '/r' : ''}`;
+        const link = `${window.location.origin}${window.location.pathname}${hs}`;
+        window.history.replaceState(null, '', hs);
         const done2 = () => { setCopied(true); setTimeout(() => setCopied(false), 1600); };
         if (navigator.clipboard) navigator.clipboard.writeText(link).then(done2, done2); else done2();
     };
     const rows = task.chart === 'scatter' ? [] : task.data.categories.map((c, i) => [c, ...Object.keys(task.data.series).map((s) => task.data.series[s][i])]);
     return <div className="gt-studio">
         <section className="gt-card gt-main">
-            <div className="gt-card-head"><span className="gt-chip">{CHART_LABEL[task.chart]}</span><span className="gt-chip neutral">{['Easy', 'Medium', 'Hard'][task.diff - 1]}</span><span className="gt-chip neutral">{task.skill.replace('_', ' ')}</span>{sprint && !sprint.over && <span className="gt-chip on">sprint {sprint.left}s · {sprint.ok}/{sprint.n}</span>}{duelOn && duel && <span className="gt-chip on">duel {duel.you}-{duel.them} vs {duel.opp.name}</span>}{train && <span className="gt-chip on">training: {train.replace('_', ' ')}</span>}{custom && <span className="gt-chip on">custom task</span>}<span className="gt-id">task {task.id}</span></div>
+            <div className="gt-card-head"><span className="gt-chip">{CHART_LABEL[task.chart]}</span><span className="gt-chip neutral">{['Easy', 'Medium', 'Hard'][task.diff - 1]}</span><span className="gt-chip neutral">{task.skill.replace('_', ' ')}</span>{sprint && !sprint.over && <span className="gt-chip on">sprint {sprint.left}s · {sprint.ok}/{sprint.n}</span>}{duelOn && duel && <span className="gt-chip on">duel {duel.you}-{duel.them} vs {duel.opp.name}</span>}{train && <span className="gt-chip on">training: {train.replace('_', ' ')}</span>}{custom && <span className="gt-chip on">custom task</span>}{task.src && <span className="gt-chip on">real data</span>}<span className="gt-id">task {task.id}</span></div>
             <div key={task.id} className="gt-enter"><ChartView t={task} dr={dr} /></div>
+            {task.src && <p className="gt-hint gt-src">Source: {REAL_SOURCE.name} ({task.src.replace('World Bank WDI ', '')}), <a href={REAL_SOURCE.url} target="_blank" rel="noreferrer">data.worldbank.org</a>, {REAL_SOURCE.license}. Published figures, only rescaled and rounded.</p>}
             <ol className="gt-pipe" key={'p' + task.id} aria-label="Pipeline">{['Sample data', 'Pick question', 'Compute answer', 'Draw chart', 'Read back'].map((l, i) => <li key={l} style={{ animationDelay: `${i * 140}ms` }}>{l}</li>)}<li className={v.ok ? 'last ok' : 'last no'} style={{ animationDelay: '700ms' }}>{v.ok ? 'Verified' : 'Rejected'}</li></ol>
             <h2 className="gt-q">{task.question}</h2>
             <div className="gt-opts">
@@ -215,6 +219,8 @@ function Studio() {
                     <select value={chart} onChange={(e) => { setChart(e.target.value as any); reset(); }}>{CHARTS.map((c) => <option key={c} value={c}>{CHART_LABEL[c]}</option>)}<option value="any">Any, by seed</option></select></label>
                 <div className="gt-field">Difficulty
                     <div className="gt-seg">{([1, 2, 3] as const).map((k) => <button key={k} type="button" aria-pressed={diff === k} onClick={() => { setDiff(k); reset(); }}>{['Easy', 'Medium', 'Hard'][k - 1]}</button>)}</div></div>
+                <div className="gt-field">Data
+                    <div className="gt-seg">{[['Synthetic', false], ['Real world', true]].map(([l, v]) => <button key={String(l)} type="button" aria-pressed={real === v} onClick={() => { setReal(v as boolean); reset(); }}>{l as string}</button>)}</div></div>
                 <label className="gt-field">Seed
                     <span className="gt-seedrow"><input type="number" value={seed} onChange={(e) => go(Math.max(0, Math.floor(Number(e.target.value) || 0)))} />
                         <button type="button" className="gt-btn alt" onClick={() => go(Math.floor(Math.random() * 100000))}>Random</button></span></label>
@@ -394,6 +400,7 @@ function Factory({ onPractice }: { onPractice: (t: Task) => void }) {
     const [chart, setChart] = useState<ChartType | 'any'>('any');
     const [diff, setDiff] = useState<0 | 1 | 2 | 3>(0);
     const [start, setStart] = useState(1000);
+    const [src, setSrc] = useState<'syn' | 'real' | 'mix'>('syn');
     const [busy, setBusy] = useState('');
     const gen = useMemo(() => {
         const out: Task[] = [];
@@ -401,11 +408,11 @@ function Factory({ onPractice }: { onPractice: (t: Task) => void }) {
         for (let i = 0; i < count; i++) {
             const c = chart === 'any' ? CHARTS[i % CHARTS.length] : chart;
             const d = (diff === 0 ? ((i + start) % 3) + 1 : diff) as 1 | 2 | 3;
-            const t = makeTask(start + i, c, d);
+            const t = makeTask(start + i, c, d, src === 'real' || (src === 'mix' && i % 2 === 1));
             if (verify(t, draw(t)).ok) out.push(t); else rejected++;
         }
         return { tasks: out, rejected };
-    }, [count, chart, diff, start]);
+    }, [count, chart, diff, start, src]);
     const exportZip = async () => {
         setBusy('Rendering PNGs...');
         try {
@@ -449,6 +456,7 @@ function Factory({ onPractice }: { onPractice: (t: Task) => void }) {
                 <label className="gt-field inline">Tasks<select value={count} onChange={(e) => setCount(Number(e.target.value))}>{[24, 60, 120, 240].map((k) => <option key={k} value={k}>{k}</option>)}</select></label>
                 <label className="gt-field inline">Chart<select value={chart} onChange={(e) => setChart(e.target.value as any)}><option value="any">All seven types</option>{CHARTS.map((c) => <option key={c} value={c}>{CHART_LABEL[c]}</option>)}</select></label>
                 <label className="gt-field inline">Difficulty<select value={diff} onChange={(e) => setDiff(Number(e.target.value) as any)}><option value={0}>Mixed</option><option value={1}>Easy</option><option value={2}>Medium</option><option value={3}>Hard</option></select></label>
+                <label className="gt-field inline">Data<select value={src} onChange={(e) => setSrc(e.target.value as any)}><option value="syn">Synthetic</option><option value="real">Real world (World Bank)</option><option value="mix">Mixed</option></select></label>
                 <label className="gt-field inline">First seed<input type="number" value={start} onChange={(e) => setStart(Math.max(0, Math.floor(Number(e.target.value) || 0)))} /></label>
             </div>
             <div className="gt-banner ok">{gen.tasks.length} of {count} tasks verified{gen.rejected ? `, ${gen.rejected} rejected by the read-back check` : ''}</div>
@@ -467,6 +475,7 @@ function Factory({ onPractice }: { onPractice: (t: Task) => void }) {
             <p className="gt-q small">{t.question}</p>
             <p className="gt-ans">Answer: <b>{fmtAnswer(t, t.answer)}</b></p>
         </article>)}</div>
+        {src !== 'syn' && <p className="gt-hint centre">Real-world tasks use {REAL_SOURCE.name} ({REAL_SOURCE.license}, <a href={REAL_SOURCE.url} target="_blank" rel="noreferrer">data.worldbank.org</a>): published figures, rescaled and rounded. Charts without a real equivalent (scatter, stacked) stay synthetic.</p>}
         {count > 8 && <p className="gt-hint centre">Showing 8 of {gen.tasks.length} verified tasks. Exports include the full set.</p>}
     </div>;
 }
@@ -771,9 +780,11 @@ function About() {
         <h3>Pipeline</h3>
         <ol><li>Sample a dataset with margins big enough that the answer is never a near tie.</li><li>Pick a question that fits the chart and compute its answer from the data.</li><li>Draw the chart with a fixed layout, so data maps to pixels exactly.</li><li>Read the drawing back, rebuild the data, answer again. Keep the task only if both answers agree.</li><li>Drop duplicates, then score solvers by chart type, skill and difficulty.</li></ol>
         <h3>Features</h3>
-        <ul><li><b>Studio</b> - solve generated tasks live, with per-chart accuracy, streaks, timing, shareable task links, all-time stats, a 60-second sprint mode, duels against simulated solver profiles and a training mode that targets your weakest skill.</li><li><b>Factory</b> - batch-generate verified datasets and export JSONL, CSV, a zip of chart PNGs, or an eval pack (images plus a prompts JSONL) ready for benchmarking a vision model. Build a custom task from your own numbers, or re-verify any exported JSONL row independently.</li><li><b>Benchmark</b> - score solver profiles by difficulty, chart type and skill, in the browser or via the Python package, export the run as CSV or a Markdown report, and import one or two real models' results.json files to rank or compare them next to the profiles.</li><li><b>Lab</b> - a live ablation study: the same verified tasks re-drawn with labels removed, axis truncated or gridlines removed, showing exactly what presentation alone does to reader accuracy.</li><li><b>Eval runner</b> - a one-file Python script from the Factory tab scores any OpenAI-compatible vision endpoint against an eval pack and writes results.json.</li><li><b>Stats</b> - your answer history stays in the browser: accuracy by chart, difficulty and skill, recent tasks, CSV export.</li><li><b>Reproducible</b> - same seed, same question, answer and PNG bytes, every time.</li></ul>
+        <ul><li><b>Studio</b> - solve generated tasks live, with per-chart accuracy, streaks, timing, shareable task links, all-time stats, a 60-second sprint mode, duels against simulated solver profiles and a training mode that targets your weakest skill.</li><li><b>Factory</b> - batch-generate verified datasets and export JSONL, CSV, a zip of chart PNGs, or an eval pack (images plus a prompts JSONL) ready for benchmarking a vision model. Build a custom task from your own numbers, or re-verify any exported JSONL row independently.</li><li><b>Benchmark</b> - score solver profiles by difficulty, chart type and skill, in the browser or via the Python package, export the run as CSV or a Markdown report, and import one or two real models' results.json files to rank or compare them next to the profiles.</li><li><b>Lab</b> - a live ablation study: the same verified tasks re-drawn with labels removed, axis truncated or gridlines removed, showing exactly what presentation alone does to reader accuracy.</li><li><b>Real-world data</b> - switch Studio or Factory to real data: population, life expectancy, renewable energy share, internet use and GDP per capita for nine countries from the World Bank (CC BY 4.0), bundled so it works offline. Tasks built on it go through the same read-back check.</li><li><b>Eval runner</b> - a one-file Python script from the Factory tab scores any OpenAI-compatible vision endpoint against an eval pack and writes results.json.</li><li><b>Stats</b> - your answer history stays in the browser: accuracy by chart, difficulty and skill, recent tasks, CSV export.</li><li><b>Reproducible</b> - same seed, same question, answer and PNG bytes, every time.</li></ul>
         <h3>Evidence</h3>
         <ul><li>{PY.n} of {PY.n} tasks pass the pixel round trip; {PY.mut.caught_by_verifier} of {PY.mut.answer_changing_mutations} deliberately altered pictures were rejected.</li><li>Same seed, same question, answer and PNG bytes ({PY.rep.identical_png_bytes} of {PY.rep.n}).</li><li>{PY.div.unique_datasets} unique datasets, near-duplicate rate {pct(PY.dup)}.</li></ul>
+        <h3>Data sources</h3>
+        <p>Synthetic tasks are generated from a seed. Real-world tasks use <a href="https://data.worldbank.org" target="_blank" rel="noreferrer">World Bank World Development Indicators</a> (SP.POP.TOTL, SP.DYN.LE00.IN, EG.FEC.RNEW.ZS, IT.NET.USER.ZS, NY.GDP.PCAP.CD) under CC BY 4.0, fetched from the World Bank API on 2026-12-05. Figures are the published values, rescaled (millions, US$ thousands) and rounded.</p>
         <h3>Built to extend</h3>
         <p>The Python package ships an adapter for any OpenAI-compatible endpoint, so a live vision model can be benchmarked against the same verified task set with one command.</p>
     </section></div>;
