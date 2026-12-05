@@ -131,3 +131,7 @@ Generate your own charts from your own data. Paste or type a table (first row is
 - Export a PNG or an SVG. "Copy link to this chart" encodes the whole chart in the URL, so a shared link rebuilds it exactly (no server). Practice in Studio turns a 2D chart into a Studio task.
 - Scatter data is rescaled to 0-100 on both axes (stated on the axis labels) because the scatter axes are fixed.
 - Bulk check (tests/builder-bulk.ts): 3,900 random datasets across all 13 forms gave 11,713 questions, 0 rejected, and link encoding round-trips exactly.
+
+## Arena
+
+Rated play (Elo, difficulty adapts), calibration (confidence before answering, Brier score), reproducible 10-task exams with a report card, certificate PNG and `#exam=code` links, and a mistake-review box. Every task is a verified chart. Simulated solvers (sim-strong, sim-mid, sim-weak) are clearly labelled and rank in the expected order. Bulk test: `tests/arena-bulk.ts`, 300/300 exams reproducible and verified.

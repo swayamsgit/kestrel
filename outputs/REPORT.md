@@ -52,3 +52,6 @@ The same generator, verifier and benchmark run in the browser app: Studio (live 
 - G-then-letter go-to hotkeys for all nine tabs (UI only; verifier unchanged). Second set of 10 complete.
 - 3D charts: 3D bar, 3D pie, 3D surface in a new 3D tab; rotatable; verified by inverting a known orthographic projection; 16800/16800 bulk and a 144-angle sweep in the UI.
 - Chart builder: paste your own data into any of 13 forms (including 3D), verified by read-back, with PNG/SVG export and share-by-URL; 11713 random questions verified, 0 rejected.
+
+## Big update 3: Arena
+Rated Elo play, calibration scoring, reproducible exams with certificate, and mistake review. Engines tested in tests/arena-bulk.ts (0 failures, 300/300 reproducible exams, sim solver ordering holds). UI tested end to end in a browser with no console errors.
