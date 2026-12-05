@@ -72,6 +72,7 @@ function Studio() {
     const [byChart, setByChart] = useState<Record<string, [number, number]>>({});
     const [log, setLog] = useState<{ id: string; chart: ChartType; ok: boolean }[]>([]);
     const [showData, setShowData] = useState(false);
+    const [showRead, setShowRead] = useState(false);
     const [copied, setCopied] = useState(false);
     const [sprint, setSprint] = useState<null | { left: number; n: number; ok: number; best: number; streak: number; over: boolean }>(null);
     const [allTime, setAllTime] = useState(() => { try { return JSON.parse(localStorage.getItem('kestrel-alltime') || 'null') || { n: 0, ok: 0, best: 0 }; } catch { return { n: 0, ok: 0, best: 0 }; } });
@@ -104,6 +105,7 @@ function Studio() {
     }, [stats.n]);
     const dr = useMemo(() => draw(task), [task]);
     const v = useMemo(() => verify(task, dr), [task, dr]);
+    useEffect(() => { setShowRead(false); }, [task.id]);
     const numeric = task.atype === 'number' || task.atype === 'count';
     const reset = () => { setPicked(null); setNum(''); setDone(null); setCustom(null); t0.current = Date.now(); };
     const duelOn = !!duel && !duel.over;
@@ -196,7 +198,8 @@ function Studio() {
     return <div className="gt-studio">
         <section className="gt-card gt-main">
             <div className="gt-card-head"><span className="gt-chip">{CHART_LABEL[task.chart]}</span><span className="gt-chip neutral">{['Easy', 'Medium', 'Hard', 'Expert'][task.diff - 1]}</span><span className="gt-chip neutral">{task.skill.replace('_', ' ')}</span>{sprint && !sprint.over && <span className="gt-chip on">sprint {sprint.left}s · {sprint.ok}/{sprint.n}</span>}{duelOn && duel && <span className="gt-chip on">duel {duel.you}-{duel.them} vs {duel.opp.name}</span>}{train && <span className="gt-chip on">training: {train.replace('_', ' ')}</span>}{custom && <span className="gt-chip on">custom task</span>}{task.src && <span className="gt-chip on">real data</span>}<span className="gt-id">task {task.id}</span></div>
-            <div key={task.id} className="gt-enter"><ChartView t={task} dr={dr} /></div>
+            <div key={task.id} className="gt-enter"><ChartView t={task} dr={dr} readback={showRead && done !== null ? v.rec : null} /></div>
+            {done !== null && task.chart !== 'stacked_bar' && <div className="gt-row"><button type="button" className="gt-btn alt" aria-pressed={showRead} onClick={() => setShowRead(!showRead)}>{showRead ? 'Hide verifier read-back' : 'See what the verifier read'}</button>{showRead && <span className="gt-hint">Amber marks: values rebuilt from the drawn pixels alone, error {task.chart === 'scatter' ? `${v.err} points off` : v.err.toFixed(2)}.</span>}</div>}
             {task.src && <p className="gt-hint gt-src">Source: {REAL_SOURCE.name} ({task.src.replace('World Bank WDI ', '')}), <a href={REAL_SOURCE.url} target="_blank" rel="noreferrer">data.worldbank.org</a>, {REAL_SOURCE.license}. Published figures, only rescaled and rounded.</p>}
             <ol className="gt-pipe" key={'p' + task.id} aria-label="Pipeline">{['Sample data', 'Pick question', 'Compute answer', 'Draw chart', 'Read back'].map((l, i) => <li key={l} style={{ animationDelay: `${i * 140}ms` }}>{l}</li>)}<li className={v.ok ? 'last ok' : 'last no'} style={{ animationDelay: '700ms' }}>{v.ok ? 'Verified' : 'Rejected'}</li></ol>
             <h2 className="gt-q">{task.question}</h2>

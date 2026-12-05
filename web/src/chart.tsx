@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { bs, CHART_LABEL, PALETTES, PL, PR, PT, PB, VW, VH, type Drawing, type Shape, type Task } from './gen';
+import { bs, CHART_LABEL, type Data, PALETTES, PL, PR, PT, PB, VW, VH, type Drawing, type Shape, type Task } from './gen';
 
 export function optionsFor(t: Task): string[] {
     const d = t.data;
@@ -73,7 +73,7 @@ function useTweenedShapes(shapes: Shape[]): { shown: Shape[]; morphing: boolean 
 
 type HoverItem = { x: number; y: number; idx: number; lines: string[] };
 
-export function ChartView({ t, dr, canonical }: { t: Task; dr: Drawing; canonical?: boolean }) {
+export function ChartView({ t, dr, canonical, readback }: { t: Task; dr: Drawing; canonical?: boolean; readback?: Data | null }) {
     const d = t.data, names = Object.keys(d.series), pal = PALETTES[t.style.palette];
     const tc = bs(t.chart), donut = t.chart === 'donut', lolli = t.chart === 'lollipop', area = t.chart === 'area';
     const horiz = t.chart === 'hbar';
@@ -182,6 +182,17 @@ export function ChartView({ t, dr, canonical }: { t: Task; dr: Drawing; canonica
             <text className="ks-fade" x={(PL + PR) / 2} y={VH - 10} fontSize={11} fill="#585254" textAnchor="middle">{t.chart === 'scatter' ? d.xl : horiz ? d.unit : ''}</text>
             {names.length > 1 && names.map((s, j) => <g key={s} className="ks-fade" style={{ animationDelay: `${250 + j * 70}ms` }} transform={`translate(${VW / 2 - names.length * 40 + j * 80} 42)`}><rect width={13} height={13} fill={legendColor(s)} /><text x={19} y={11} fontSize={12} fill="#251f21">{s}</text></g>)}
         </>}
+        {readback && !canonical && <g pointerEvents="none" aria-hidden="true">
+            {tc === 'pie' && dr.pie && dr.shapes.map((s, i) => { if (s.k !== 'wedge') return null; const m = (s.a0 + s.a1) / 2, a = (Math.PI / 180) * (90 - 360 * m), R = dr.pie!.R * 1.12; const x = dr.pie!.cx + R * Math.cos(a), y = dr.pie!.cy - R * Math.sin(a); return <g key={'rb' + i} className="ks-fade" style={{ animationDelay: `${i * 80}ms` }}><circle cx={x} cy={y} r={3.2} fill="#ffb000" /><text x={x + (Math.cos(a) >= 0 ? 6 : -6)} y={y + 4} textAnchor={Math.cos(a) >= 0 ? 'start' : 'end'} fontSize={10.5} fontWeight={700} fill="#ffb000">{readback.series[names[0]][s.i].toFixed(1)}%</text></g>; })}
+            {tc === 'scatter' && readback.points.map((p, i) => <circle key={'rb' + i} className="ks-fade" style={{ animationDelay: `${i * 12}ms` }} cx={PL + (p[0] / 100) * (PR - PL)} cy={PB - (p[1] / 100) * (PB - PT)} r={6.2} fill="none" stroke="#ffb000" strokeWidth={1.4} />)}
+            {tc !== 'pie' && tc !== 'scatter' && tc !== 'stacked_bar' && dr.shapes.map((s, i) => {
+                if (s.k === 'rect') { const v = readback.series[s.s]?.[s.i]; if (v === undefined || Number.isNaN(v)) return null; const p = vp(v); return horiz
+                    ? <g key={'rb' + i} className="ks-fade" style={{ animationDelay: `${i * 60}ms` }}><line x1={p} x2={p} y1={s.y - 3} y2={s.y + s.h + 3} stroke="#ffb000" strokeWidth={2} /><text x={p + 5} y={s.y + s.h / 2 + 4} fontSize={10.5} fontWeight={700} fill="#ffb000">{v.toFixed(1)}</text></g>
+                    : <g key={'rb' + i} className="ks-fade" style={{ animationDelay: `${i * 60}ms` }}><line x1={s.x - 3} x2={s.x + s.w + 3} y1={p} y2={p} stroke="#ffb000" strokeWidth={2} /><text x={s.x + s.w / 2} y={p - 6} textAnchor="middle" fontSize={10.5} fontWeight={700} fill="#ffb000">{v.toFixed(1)}</text></g>; }
+                if (s.k === 'dot' && (tc === 'line') ) { const v = readback.series[s.s]?.[s.i]; if (v === undefined || Number.isNaN(v)) return null; return <g key={'rb' + i} className="ks-fade" style={{ animationDelay: `${i * 40}ms` }}><circle cx={s.cx} cy={vp(v)} r={8} fill="none" stroke="#ffb000" strokeWidth={1.6} /></g>; }
+                return null;
+            })}
+        </g>}
         {sel && <g pointerEvents="none">
             {t.chart === 'scatter' ? <>
                 <line x1={sel.cx} x2={sel.cx} y1={PT} y2={PB} stroke="#b58900" strokeWidth={1} strokeDasharray="3 3" />

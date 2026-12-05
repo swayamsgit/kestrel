@@ -80,3 +80,7 @@ The Quiz tab runs a themed set of 5, 10 or 15 questions (All charts, Bars, Lines
 ## Three more chart forms
 
 Lollipop, area and donut join the original seven (Studio, Factory, Samples, Code, Quiz). Each is drawn from its own shapes and read back by the same verified inversion as its base form (lollipop like bar, area like line, donut like pie), so the draw-and-read-back check holds: 6000 of 6000 generated tasks across synthetic and real data and all four difficulties round-trip. Benchmark and Lab stay on the original seven so their published figures are unchanged.
+
+## Verifier read-back overlay
+
+After answering a task in Studio, "See what the verifier read" overlays amber marks on the chart: the values the verifier rebuilt from the drawn pixels alone (bar tops, line points, pie shares, scatter points), with the data error. It makes the draw-and-read-back check visible in the first minute of use.
