@@ -76,3 +76,7 @@ The Code tab gives a verified chart task and an in-browser JavaScript editor. Yo
 ## Quiz mode
 
 The Quiz tab runs a themed set of 5, 10 or 15 questions (All charts, Bars, Lines, Pie, Scatter, Real world). 30 seconds per question, speed and streak bonuses, difficulty ramp from easy to expert, a result card with grade and per-skill breakdown, and a share link that reproduces the exact same questions. 10800 generated quiz questions across all themes and lengths were verified against the drawing.
+
+## Three more chart forms
+
+Lollipop, area and donut join the original seven (Studio, Factory, Samples, Code, Quiz). Each is drawn from its own shapes and read back by the same verified inversion as its base form (lollipop like bar, area like line, donut like pie), so the draw-and-read-back check holds: 6000 of 6000 generated tasks across synthetic and real data and all four difficulties round-trip. Benchmark and Lab stay on the original seven so their published figures are unchanged.

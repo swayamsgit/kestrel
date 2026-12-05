@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { CHARTS, CHART_LABEL, draw, fmtAnswer, isCorrect, makeTask, type ChartType, type Task } from './gen';
+import { CHARTS_ALL, CHART_LABEL, draw, fmtAnswer, isCorrect, makeTask, type ChartType, type Task } from './gen';
 import { ChartView } from './chart';
 
 // Code section: solve a verified chart task by writing JavaScript against its data.
@@ -95,7 +95,7 @@ export function CodeLab() {
             <div className="gt-row between"><div><h2>Code</h2><p>Write JavaScript that computes the answer from the chart data. It runs in an isolated worker with no network and a 2 second limit, and is checked against the verified answer.</p></div>
                 <span className="gt-badge neutral">{solved} solved</span></div>
             <div className="gt-row">
-                <label className="gt-field inline">Chart<select value={chart} onChange={(e) => setChart(e.target.value as ChartType)}>{CHARTS.filter((c) => c !== 'scatter' || true).map((c) => <option key={c} value={c}>{CHART_LABEL[c]}</option>)}</select></label>
+                <label className="gt-field inline">Chart<select value={chart} onChange={(e) => setChart(e.target.value as ChartType)}>{CHARTS_ALL.map((c) => <option key={c} value={c}>{CHART_LABEL[c]}</option>)}</select></label>
                 <label className="gt-field inline">Difficulty<select value={diff} onChange={(e) => setDiff(Number(e.target.value) as 1 | 2 | 3 | 4)}><option value={1}>Easy</option><option value={2}>Medium</option><option value={3}>Hard</option><option value={4}>Expert</option></select></label>
                 <button type="button" className="gt-btn alt" onClick={() => setSeed(Math.floor(Math.random() * 100000))}>New task</button>
             </div>

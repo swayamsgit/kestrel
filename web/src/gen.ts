@@ -1,9 +1,14 @@
 // Kestrel, browser edition. Same design as the Python package in the repo:
 // data -> question template -> ground truth from the data -> draw -> read the drawing back -> compare.
 
-export type ChartType = 'bar' | 'hbar' | 'grouped_bar' | 'stacked_bar' | 'line' | 'pie' | 'scatter';
+export type ChartType = 'bar' | 'hbar' | 'grouped_bar' | 'stacked_bar' | 'line' | 'pie' | 'scatter' | 'lollipop' | 'area' | 'donut';
 export const CHARTS: ChartType[] = ['bar', 'hbar', 'grouped_bar', 'stacked_bar', 'line', 'pie', 'scatter'];
+// Newer forms reuse the verified read-back of a base form: lollipop reads like bar, area like line, donut like pie.
+export const CHARTS_ALL: ChartType[] = [...CHARTS, 'lollipop', 'area', 'donut'];
+const BASE: Partial<Record<ChartType, ChartType>> = { lollipop: 'bar', area: 'line', donut: 'pie' };
+export const bs = (c: ChartType): ChartType => BASE[c] ?? c;
 export const CHART_LABEL: Record<ChartType, string> = {
+    lollipop: 'Lollipop', area: 'Area', donut: 'Donut',
     bar: 'Bar', hbar: 'Horizontal bar', grouped_bar: 'Grouped bar', stacked_bar: 'Stacked bar', line: 'Line', pie: 'Pie', scatter: 'Scatter',
 };
 
@@ -60,7 +65,8 @@ const DIFF = {
 const niceCeil = (v: number) => { const mag = 10 ** Math.floor(Math.log10(Math.max(v, 1))); for (const m of [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) if (m * mag >= v) return m * mag; return 10 * mag; };
 
 // ---------------------------------------------------------------- data
-function genReal(r: R, chart: ChartType, diff: 1 | 2 | 3 | 4): { data: Data; title: string; src: string } {
+function genReal(r: R, chart0: ChartType, diff: 1 | 2 | 3 | 4): { data: Data; title: string; src: string } {
+    const chart = bs(chart0);
     const d = DIFF[diff];
     const codes = chart === 'pie' ? ['SP.POP.TOTL'] : Object.keys(REAL);
     const code = r.pick(codes), ind = REAL[code];
@@ -86,7 +92,8 @@ function genReal(r: R, chart: ChartType, diff: 1 | 2 | 3 | 4): { data: Data; tit
     return mk(cats, { [ind.title]: cats.map((c) => ind.values[c][ny - 1]) }, `${ind.title} by country, ${ind.years[ny - 1]}`);
 }
 
-function genData(r: R, chart: ChartType, diff: 1 | 2 | 3 | 4, real = false): { data: Data; title: string; src?: string } {
+function genData(r: R, chart0: ChartType, diff: 1 | 2 | 3 | 4, real = false): { data: Data; title: string; src?: string } {
+    const chart = bs(chart0);
     if (real && chart !== 'scatter' && chart !== 'stacked_bar') return genReal(r, chart, diff);
     const d = DIFF[diff];
     if (chart === 'scatter') return genScatter(r, diff);
@@ -283,14 +290,15 @@ export const EXPERT: Tpl[] = [
 export function makeTask(seed: number, chart?: ChartType, diff?: 1 | 2 | 3, real = false): Task {
     const r = rng(seed);
     const c = chart ?? r.pick(CHARTS);
+    const bc = bs(c);
     const df = (diff ?? r.pick([1, 2, 3])) as 1 | 2 | 3 | 4;
     const cfg = DIFF[df];
     for (let attempt = 0; attempt < 400; attempt++) {
         const { data, title, src } = genData(r, c, df, real);
-        for (const t of r.shuffle((df === 4 ? EXPERT : TEMPLATES).filter((x) => x.charts.includes(c)))) {
-            const p = t.build(r, data, cfg.gap, c);
+        for (const t of r.shuffle((df === 4 ? EXPERT : TEMPLATES).filter((x) => x.charts.includes(bc)))) {
+            const p = t.build(r, data, cfg.gap, bc);
             if (p === null) continue;
-            const style: Style = { labels: cfg.labels, grid: cfg.grid, truncate: cfg.truncate && c !== 'pie' && c !== 'scatter' && c !== 'stacked_bar', palette: r.int(0, 2) };
+            const style: Style = { labels: cfg.labels, grid: cfg.grid, truncate: cfg.truncate && bc !== 'pie' && bc !== 'scatter' && bc !== 'stacked_bar', palette: r.int(0, 2) };
             const answer = t.answer(data, p);
             let h = 0; const key = JSON.stringify([c, data, t.id, p]); for (let i = 0; i < key.length; i++) h = (Math.imul(h, 31) + key.charCodeAt(i)) >>> 0;
             return { id: h.toString(16).padStart(8, '0'), seed, chart: c, diff: df, template: t.id, skill: t.skill, question: t.text(data, p), answer, atype: t.atype,
@@ -320,76 +328,80 @@ export type Shape =
 export type Drawing = { shapes: Shape[]; ymin: number; ymax: number; colors: Record<string, string>; pie?: { cx: number; cy: number; R: number } };
 
 export function draw(t: Task): Drawing {
+    const tc = bs(t.chart);
     const d = t.data, pal = PALETTES[t.style.palette];
     const names = Object.keys(d.series);
     const shapes: Shape[] = [];
     const colors: Record<string, string> = {}; names.forEach((s, j) => (colors[s] = pal[j]));
-    if (t.chart === 'scatter') {
+    if (tc === 'scatter') {
         d.points.forEach((p, i) => shapes.push({ k: 'dot', cx: PL + (p[0] / 100) * (PR - PL), cy: PB - (p[1] / 100) * (PB - PT), r: 3.4, fill: pal[0], s: '', i }));
         if (t.template === 'points_above') shapes.push({ k: 'hline', v: t.params.t });
         return { shapes, ymin: 0, ymax: 100, colors };
     }
-    if (t.chart === 'pie') {
+    if (tc === 'pie') {
         const v = d.series[names[0]], tot = v.reduce((a, b) => a + b, 0); let a = 0;
         v.forEach((x, i) => { const f = x / tot; shapes.push({ k: 'wedge', a0: a, a1: a + f, fill: pal[i], i }); a += f; });
         return { shapes, ymin: 0, ymax: 0, colors, pie: { cx: 190, cy: 200, R: 150 } };
     }
-    const tops = t.chart === 'stacked_bar' ? totals(d) : allv(d);
+    const tops = tc === 'stacked_bar' ? totals(d) : allv(d);
     const ymax = niceCeil(Math.max(...tops) * 1.18);
     const ymin = t.style.truncate ? Math.floor((Math.min(...allv(d)) * 0.55) / 10) * 10 : 0;
     const n = d.categories.length, k = names.length;
-    const horiz = t.chart === 'hbar';
+    const horiz = tc === 'hbar';
     const P0 = horiz ? PL : PB, P1 = horiz ? PR : PT;                        // value axis pixel range
     const vpx = (v: number) => P0 + ((v - ymin) / (ymax - ymin)) * (P1 - P0);
     const slot = ((horiz ? PB - PT : PR - PL) as number) / n;
-    if (t.chart === 'line') {
+    if (tc === 'line') {
         names.forEach((s) => shapes.push({ k: 'poly', pts: d.series[s].map((v, i) => [PL + (i + 0.5) * slot, vpx(v)]), stroke: colors[s], s }));
         names.forEach((s) => d.series[s].forEach((v, i) => shapes.push({ k: 'dot', cx: PL + (i + 0.5) * slot, cy: vpx(v), r: 4.5, fill: colors[s], s, i })));
         return { shapes, ymin, ymax, colors };
     }
-    const bw = (t.chart === 'grouped_bar' ? 0.8 / k : 0.6) * slot;
+    const bw = (tc === 'grouped_bar' ? 0.8 / k : t.chart === 'lollipop' ? 0.1 : 0.6) * slot;
     const base: number[] = new Array(n).fill(0);
     names.forEach((s, j) => d.series[s].forEach((v, i) => {
-        const centre = (horiz ? PT : PL) + (i + 0.5) * slot + (t.chart === 'grouped_bar' ? (j - (k - 1) / 2) * bw : 0);
+        const centre = (horiz ? PT : PL) + (i + 0.5) * slot + (tc === 'grouped_bar' ? (j - (k - 1) / 2) * bw : 0);
         const lo = vpx(Math.max(ymin, base[i])), hi = vpx(base[i] + v);
         if (horiz) shapes.push({ k: 'rect', x: lo, y: centre - bw / 2, w: hi - lo, h: bw, fill: colors[s], s, i });
         else shapes.push({ k: 'rect', x: centre - bw / 2, y: hi, w: bw, h: lo - hi, fill: colors[s], s, i });
-        if (t.chart === 'stacked_bar') base[i] += v;
+        if (tc === 'stacked_bar') base[i] += v;
     }));
+    if (t.chart === 'lollipop') names.forEach((s) => d.series[s].forEach((v, i) => shapes.push({ k: 'dot', cx: PL + (i + 0.5) * slot, cy: vpx(v), r: 7, fill: colors[s], s, i })));
     return { shapes, ymin, ymax, colors };
 }
 
 // ---------------------------------------------------------------- reading the drawing back
 export function readBack(t: Task, dr: Drawing): Data {
+    const tc = bs(t.chart);
     const d = t.data, out: Data = { ...d, series: {}, points: [] };
     const { ymin, ymax } = dr;
     const names = Object.keys(d.series), n = d.categories.length;
-    if (t.chart === 'scatter') {
+    if (tc === 'scatter') {
         out.points = dr.shapes.filter((s) => s.k === 'dot').map((s: any) => [((s.cx - PL) / (PR - PL)) * 100, ((PB - s.cy) / (PB - PT)) * 100]);
         return out;
     }
-    if (t.chart === 'pie') {
+    if (tc === 'pie') {
         const ws = dr.shapes.filter((s) => s.k === 'wedge') as any[];
         out.series = { [names[0]]: ws.map((w) => (w.a1 - w.a0) * 100) };
         return out;
     }
-    const horiz = t.chart === 'hbar';
+    const horiz = tc === 'hbar';
     const inv = (px: number) => (horiz ? ymin + ((px - PL) / (PR - PL)) * (ymax - ymin) : ymin + ((PB - px) / (PB - PT)) * (ymax - ymin));
     names.forEach((s) => (out.series[s] = new Array(n).fill(NaN)));
     for (const sh of dr.shapes) {
         if (sh.k === 'rect') {
-            const stacked = t.chart === 'stacked_bar';
+            const stacked = tc === 'stacked_bar';
             out.series[sh.s][sh.i] = horiz ? (stacked ? inv(sh.x + sh.w) - inv(sh.x) + ymin : inv(sh.x + sh.w)) : stacked ? inv(sh.y) - inv(sh.y + sh.h) + ymin : inv(sh.y);
-        } else if (sh.k === 'dot' && t.chart === 'line') out.series[sh.s][sh.i] = inv(sh.cy);
+        } else if (sh.k === 'dot' && tc === 'line') out.series[sh.s][sh.i] = inv(sh.cy);
     }
     return out;
 }
 
 export function verify(t: Task, dr: Drawing) {
+    const tc = bs(t.chart);
     const rec = readBack(t, dr);
     let err = 0;
-    if (t.chart === 'scatter') err = Math.abs(rec.points.length - t.data.points.length);
-    else if (t.chart === 'pie') {
+    if (tc === 'scatter') err = Math.abs(rec.points.length - t.data.points.length);
+    else if (tc === 'pie') {
         // Pie read-back is in share-of-total percent, so compare like with like.
         const nm = Object.keys(t.data.series)[0], v = t.data.series[nm], tot = v.reduce((a, b) => a + b, 0) || 1;
         v.forEach((x, i) => (err = Math.max(err, Math.abs((x / tot) * 100 - rec.series[nm][i]) || 0)));
@@ -407,7 +419,7 @@ export const PROFILES: Profile[] = [
 ];
 export function simulate(t: Task, p: Profile, r: R) {
     const d = t.data, st = t.style;
-    if (t.chart === 'scatter') {
+    if (bs(t.chart) === 'scatter') {
         const s = p.sigma * 35;
         const pts = d.points.map((q) => [q[0] + r.gauss() * s, q[1] + r.gauss() * s]);
         if (r.next() < p.swap * 2 && pts.length > 3) pts.splice(Math.floor(r.next() * pts.length), 1);

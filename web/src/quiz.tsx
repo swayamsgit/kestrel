@@ -5,6 +5,7 @@ import { ChartView, optionsFor } from './chart';
 const THEMES: { id: string; label: string; charts: ChartType[]; real?: boolean }[] = [
     { id: 'all', label: 'All charts', charts: ['bar', 'hbar', 'grouped_bar', 'stacked_bar', 'line', 'pie', 'scatter'] },
     { id: 'bars', label: 'Bars and stacks', charts: ['bar', 'hbar', 'grouped_bar', 'stacked_bar'] },
+    { id: 'forms', label: 'New chart forms', charts: ['lollipop', 'area', 'donut'] },
     { id: 'trends', label: 'Lines and trends', charts: ['line'] },
     { id: 'pies', label: 'Pie night', charts: ['pie'] },
     { id: 'scatter', label: 'Scatter hunt', charts: ['scatter'] },

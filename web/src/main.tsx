@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { REAL_SOURCE } from './realdata';
-import { CHARTS, CHART_LABEL, PROFILES, TEMPLATES, draw, fmtAnswer, isCorrect, makeTask, randomPrior, rng, simulate, verify, type ChartType, type Data as DataT, type Profile, type Task } from './gen';
+import { CHARTS, CHARTS_ALL, CHART_LABEL, PROFILES, TEMPLATES, draw, fmtAnswer, isCorrect, makeTask, randomPrior, rng, simulate, verify, type ChartType, type Data as DataT, type Profile, type Task } from './gen';
 import { ChartView, optionsFor } from './chart';
 import { PY } from './results';
 import { CodeLab } from './code';
@@ -52,7 +52,7 @@ function hashTask(): { seed: number; chart: ChartType; diff: 1 | 2 | 3 | 4; real
     const m = /^#(\d+)\/([a-z_]+)\/([1234])(\/r)?$/.exec(window.location.hash);
     if (!m) return null;
     const chart = m[2] as ChartType;
-    if (!CHARTS.includes(chart)) return null;
+    if (!CHARTS_ALL.includes(chart)) return null;
     return { seed: Number(m[1]), chart, diff: Number(m[3]) as 1 | 2 | 3 | 4, real: !!m[4] };
 }
 
@@ -218,7 +218,7 @@ function Studio() {
                 <h3>Generate</h3>
                 {custom && <div className="gt-banner ok">Custom task loaded. <button type="button" className="gt-link" onClick={reset}>Back to generated tasks</button></div>}
                 <label className="gt-field">Chart type
-                    <select value={chart} onChange={(e) => { setChart(e.target.value as any); reset(); }}>{CHARTS.map((c) => <option key={c} value={c}>{CHART_LABEL[c]}</option>)}<option value="any">Any, by seed</option></select></label>
+                    <select value={chart} onChange={(e) => { setChart(e.target.value as any); reset(); }}>{CHARTS_ALL.map((c) => <option key={c} value={c}>{CHART_LABEL[c]}</option>)}<option value="any">Any, by seed</option></select></label>
                 <div className="gt-field">Difficulty
                     <div className="gt-seg">{([1, 2, 3, 4] as const).map((k) => <button key={k} type="button" aria-pressed={diff === k} onClick={() => { setDiff(k); reset(); }}>{['Easy', 'Medium', 'Hard', 'Expert'][k - 1]}</button>)}</div></div>
                 <div className="gt-field">Data
@@ -234,7 +234,7 @@ function Studio() {
                 <dl className="gt-dl">
                     <dt>Ground truth</dt><dd>{done !== null ? fmtAnswer(task, task.answer) : 'hidden until you answer'}</dd>
                     <dt>Read from drawing</dt><dd>{done !== null ? fmtAnswer(task, v.recovered) : 'hidden until you answer'}</dd>
-                    <dt>Data error</dt><dd>{task.chart === 'scatter' ? `${v.err} points off` : task.chart === 'pie' ? `${v.err.toFixed(3)} pp of share` : `${v.err.toFixed(3)} ${task.data.unit}`}</dd>
+                    <dt>Data error</dt><dd>{task.chart === 'scatter' ? `${v.err} points off` : (task.chart === 'pie' || task.chart === 'donut') ? `${v.err.toFixed(3)} pp of share` : `${v.err.toFixed(3)} ${task.data.unit}`}</dd>
                     <dt>Template</dt><dd>{task.template}</dd><dt>Skill</dt><dd>{task.skill.replace('_', ' ')}</dd>
                 </dl>
                 {rows.length > 0 && <><button type="button" className="gt-link" onClick={() => setShowData(!showData)}>{showData ? 'Hide' : 'Show'} underlying data</button>
@@ -389,7 +389,7 @@ function VerifyAny() {
                         <dt>Task</dt><dd>{res.t.id}</dd>
                         <dt>Stated answer</dt><dd>{fmtAnswer(res.t, res.t.answer)}</dd>
                         <dt>Read from drawing</dt><dd>{fmtAnswer(res.t, res.v.recovered)}</dd>
-                        <dt>Data error</dt><dd>{res.t.chart === 'scatter' ? `${res.v.err} points off` : res.t.chart === 'pie' ? `${res.v.err.toFixed(3)} pp of share` : res.v.err.toFixed(3)}</dd>
+                        <dt>Data error</dt><dd>{res.t.chart === 'scatter' ? `${res.v.err} points off` : (res.t.chart === 'pie' || res.t.chart === 'donut') ? `${res.v.err.toFixed(3)} pp of share` : res.v.err.toFixed(3)}</dd>
                     </dl>
                 </div>
             </div>
@@ -456,7 +456,7 @@ function Factory({ onPractice }: { onPractice: (t: Task) => void }) {
             <p>Generate a verified task set in one click. Every task is drawn, read back from the drawing, and kept only if both answers agree.</p>
             <div className="gt-row">
                 <label className="gt-field inline">Tasks<select value={count} onChange={(e) => setCount(Number(e.target.value))}>{[24, 60, 120, 240].map((k) => <option key={k} value={k}>{k}</option>)}</select></label>
-                <label className="gt-field inline">Chart<select value={chart} onChange={(e) => setChart(e.target.value as any)}><option value="any">All seven types</option>{CHARTS.map((c) => <option key={c} value={c}>{CHART_LABEL[c]}</option>)}</select></label>
+                <label className="gt-field inline">Chart<select value={chart} onChange={(e) => setChart(e.target.value as any)}><option value="any">All original types</option>{CHARTS_ALL.map((c) => <option key={c} value={c}>{CHART_LABEL[c]}</option>)}</select></label>
                 <label className="gt-field inline">Difficulty<select value={diff} onChange={(e) => setDiff(Number(e.target.value) as any)}><option value={0}>Mixed</option><option value={1}>Easy</option><option value={2}>Medium</option><option value={3}>Hard</option><option value={4}>Expert</option></select></label>
                 <label className="gt-field inline">Data<select value={src} onChange={(e) => setSrc(e.target.value as any)}><option value="syn">Synthetic</option><option value="real">Real world (World Bank)</option><option value="mix">Mixed</option></select></label>
                 <label className="gt-field inline">First seed<input type="number" value={start} onChange={(e) => setStart(Math.max(0, Math.floor(Number(e.target.value) || 0)))} /></label>
@@ -617,7 +617,7 @@ function Bench() {
 const LAB_CONDS: { id: string; label: string; short: string; apply: (t: Task) => Task }[] = [
     { id: 'base', label: 'Baseline, full presentation', short: 'Baseline', apply: (t) => ({ ...t, style: { ...t.style, labels: true, grid: true, truncate: false } }) },
     { id: 'nolabels', label: 'Data labels removed', short: 'No labels', apply: (t) => ({ ...t, style: { ...t.style, labels: false, grid: true, truncate: false } }) },
-    { id: 'truncate', label: 'Value axis truncated', short: 'Truncated axis', apply: (t) => (t.chart === 'pie' || t.chart === 'scatter' || t.chart === 'stacked_bar' ? { ...t, style: { ...t.style, labels: true, grid: true, truncate: false } } : { ...t, style: { ...t.style, labels: true, grid: true, truncate: true } }) },
+    { id: 'truncate', label: 'Value axis truncated', short: 'Truncated axis', apply: (t) => (t.chart === 'pie' || t.chart === 'donut' || t.chart === 'scatter' || t.chart === 'stacked_bar' ? { ...t, style: { ...t.style, labels: true, grid: true, truncate: false } } : { ...t, style: { ...t.style, labels: true, grid: true, truncate: true } }) },
     { id: 'nogrid', label: 'Gridlines removed', short: 'No grid', apply: (t) => ({ ...t, style: { ...t.style, labels: true, grid: false, truncate: false } }) },
 ];
 
@@ -718,7 +718,7 @@ function Data() {
             <div className="gt-row btns"><button type="button" className="gt-btn alt" onClick={() => downloadText('kestrel-sample.jsonl', jsonl, 'application/jsonl')}>Download JSONL</button>
                 <button type="button" className="gt-btn" onClick={() => setStart(start + 12)}>Next 12</button></div></div>
             <div className="gt-row">
-                <label className="gt-field inline">Chart<select value={chart} onChange={(e) => setChart(e.target.value as any)}><option value="any">All seven types</option>{CHARTS.map((c) => <option key={c} value={c}>{CHART_LABEL[c]}</option>)}</select></label>
+                <label className="gt-field inline">Chart<select value={chart} onChange={(e) => setChart(e.target.value as any)}><option value="any">All original types</option>{CHARTS_ALL.map((c) => <option key={c} value={c}>{CHART_LABEL[c]}</option>)}</select></label>
                 <label className="gt-field inline">Difficulty<select value={diff} onChange={(e) => setDiff(Number(e.target.value) as any)}><option value={0}>Mixed</option><option value={1}>Easy</option><option value={2}>Medium</option><option value={3}>Hard</option></select></label>
                 <label className="gt-field inline">First seed<input type="number" value={start} onChange={(e) => setStart(Math.max(0, Math.floor(Number(e.target.value) || 0)))} /></label>
             </div></section>
