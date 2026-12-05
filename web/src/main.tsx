@@ -189,7 +189,7 @@ function Studio() {
     }, []);
     useEffect(() => {
         if (!sprint || sprint.over) return;
-        if (sprint.left <= 0) { setSprint({ ...sprint, over: true }); return; }
+        if (sprint.left <= 0) { try { const pb = Number(localStorage.getItem('kestrel-sprintbest') || 0); if (sprint.ok > pb) localStorage.setItem('kestrel-sprintbest', String(sprint.ok)); } catch { /* private mode */ } setSprint({ ...sprint, over: true }); return; }
         const id = setTimeout(() => setSprint((s) => (s ? { ...s, left: s.left - 1 } : s)), 1000);
         return () => clearTimeout(id);
     }, [sprint]);
@@ -249,6 +249,7 @@ function Studio() {
                     <dt>Template</dt><dd>{task.template}</dd><dt>Skill</dt><dd>{task.skill.replace('_', ' ')}</dd>
                 </dl>
                 {rows.length > 0 && <><button type="button" className="gt-link" onClick={() => setShowData(!showData)}>{showData ? 'Hide' : 'Show'} underlying data</button>
+                    {showData && <button type="button" className="gt-link" id="ks-datacsv" onClick={() => downloadText(`kestrel-data-${task.id}.csv`, [['category', ...Object.keys(task.data.series)].join(','), ...rows.map((r) => r.join(','))].join('\n'), 'text/csv')}>Download data (CSV)</button>}
                     {showData && <table className="gt-table"><tbody>{rows.map((r) => <tr key={String(r[0])}>{r.map((x, i) => <td key={i}>{x}</td>)}</tr>)}</tbody></table>}</>}
             </section>
             <section className="gt-card">
@@ -285,7 +286,7 @@ function Studio() {
                 {(!sprint || sprint.over) && <button type="button" className="gt-btn alt" onClick={() => { setDuel(null); setSprint({ left: 60, n: 0, ok: 0, best: 0, streak: 0, over: false }); }}>Start 60s sprint</button>}
                 {!train && weakest && <button type="button" className="gt-btn alt" onClick={() => { setTrain(weakest.skill); go(seed + 1); }}>Train weakest skill: {weakest.skill.replace('_', ' ')} ({pct(weakest.acc)} over {weakest.n})</button>}
                 {train && <p className="gt-hint">Training mode: every task targets {train.replace('_', ' ')}. <button type="button" className="gt-link" onClick={() => { setTrain(null); go(seed + 1); }}>Stop training</button></p>}
-                {sprint && sprint.over && <div className="gt-banner ok" role="status">Sprint over: {sprint.ok} of {sprint.n} correct, best streak {sprint.best}</div>}
+                {sprint && sprint.over && <div className="gt-banner ok" role="status">Sprint over: {sprint.ok} of {sprint.n} correct, best streak {sprint.best}. Personal best: {(() => { try { return localStorage.getItem('kestrel-sprintbest') || sprint.ok; } catch { return sprint.ok; } })()}. <button type="button" className="gt-link" id="ks-sprintshare" onClick={() => { try { navigator.clipboard.writeText(`Kestrel 60s sprint: ${sprint.ok} of ${sprint.n} correct, best streak ${sprint.best}. ${window.location.origin}${window.location.pathname}`); } catch { /* clipboard blocked */ } setCopied(true); setTimeout(() => setCopied(false), 1600); }}>{copied ? 'Copied' : 'Copy score'}</button></div>}
                 {sprint && !sprint.over && <p className="gt-hint">Sprint running: answers auto-advance. {sprint.left}s left.</p>}
             </section>
         </aside>

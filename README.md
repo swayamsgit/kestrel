@@ -105,3 +105,8 @@ After answering a task in Studio, "See what the verifier read" overlays amber ma
 - Streak toasts at 3, 5, 10 and 20 correct in a row.
 - Stats: "Export report (Markdown)" with accuracy by chart, skill and difficulty.
 - The page title follows the active tab. A "Skip to content" link appears on first Tab.
+
+## Sprint personal best, data CSV, print styles
+- Sprint: the result banner shows your personal best (kept in this browser) and a "Copy score" button.
+- Studio: "Download data (CSV)" next to the underlying data table.
+- Print stylesheet: Stats, About and the rest print on white with the background effects removed.
