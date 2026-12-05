@@ -281,3 +281,5 @@ html[data-tab="stats"] { --glow: rgba(16,185,129,.08); }
 .k3-wrap:active { cursor:grabbing; }
 .k3-sl { display:inline-flex; align-items:center; gap:8px; font-size:12.5px; color:var(--tx2); }
 .k3-sl input { width:130px; accent-color:var(--acc); }
+.bd-csv { width:100%; font-family:var(--mono, monospace); font-size:13px; background:var(--card2); color:var(--tx); border:1px solid var(--line2); border-radius:var(--r-sm); padding:10px; resize:vertical; }
+.bd-chk { display:inline-flex; align-items:center; gap:8px; font-size:13px; color:var(--tx2); }

@@ -49,7 +49,7 @@ export function Palette({ cmds, onClose }: { cmds: Cmd[]; onClose: () => void })
     </div>;
 }
 
-const KEYS: [string, string][] = [['Ctrl or Cmd + K', 'Command palette'], ['?', 'This help'], ['G then S, F, B, L, C, Q, D, T, A', 'Go to Studio, Factory, Benchmark, Lab, Code, Quiz, Samples, Stats, About'], ['1 to 9', 'Pick an answer option (Studio, Quiz)'], ['N or Enter', 'Next task or question'], ['Left and Right', 'Move between marks on a focused chart'], ['Ctrl or Cmd + Enter', 'Run code (Code tab)'], ['Esc', 'Close dialogs']];
+const KEYS: [string, string][] = [['Ctrl or Cmd + K', 'Command palette'], ['?', 'This help'], ['G then S, F, B, L, C, Q, 3, E, D, T, A', 'Go to Studio, Factory, Benchmark, Lab, Code, Quiz, 3D, Builder, Samples, Stats, About'], ['1 to 9', 'Pick an answer option (Studio, Quiz)'], ['N or Enter', 'Next task or question'], ['Left and Right', 'Move between marks on a focused chart'], ['Ctrl or Cmd + Enter', 'Run code (Code tab)'], ['Esc', 'Close dialogs']];
 export function Help({ onClose }: { onClose: () => void }) {
     useEffect(() => { const h = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); }; window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h); }, [onClose]);
     return <div className="ks-overlay" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts" onClick={onClose}>

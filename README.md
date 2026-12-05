@@ -123,3 +123,11 @@ How 3D is verified, exactly: the view is an orthographic projection with a print
 - The answer is then recomputed from what was read and compared with the ground truth.
 - "Verify 144 angles" sweeps 36 yaws at 4 pitches and checks every view. After answering, "See what the verifier read" overlays the measured values in amber.
 - Bulk check (tests/bulk3d.ts): 16,800 of 16,800 drawings verified (3 forms x 800 seeds x 7 views), max recovery error 6e-13.
+
+## Chart builder (new tab: Builder)
+Generate your own charts from your own data. Paste or type a table (first row is the header; column one holds names, the other columns hold numbers; commas, semicolons and tabs all work, so a spreadsheet paste works). Pick any of 13 forms: bar, horizontal bar, grouped, stacked, line, area, lollipop, pie, donut, scatter, 3D bar, 3D pie, 3D surface.
+- Every chart goes through the same verifier as generated tasks: it is drawn, read back from the drawn shapes, and the answer to a question about it is recomputed. The banner shows Verified with the data error, or Rejected.
+- Pick which question to verify from the list of questions that fit your data. Load one of five example datasets to start.
+- Export a PNG or an SVG. "Copy link to this chart" encodes the whole chart in the URL, so a shared link rebuilds it exactly (no server). Practice in Studio turns a 2D chart into a Studio task.
+- Scatter data is rescaled to 0-100 on both axes (stated on the axis labels) because the scatter axes are fixed.
+- Bulk check (tests/builder-bulk.ts): 3,900 random datasets across all 13 forms gave 11,713 questions, 0 rejected, and link encoding round-trips exactly.
