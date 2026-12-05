@@ -9,6 +9,33 @@ import './app.css';
 const pct = (x: number) => `${(100 * x).toFixed(1)}%`;
 type Tab = 'studio' | 'factory' | 'bench' | 'lab' | 'data' | 'stats' | 'about';
 
+const reducedMotion = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Animated number: tweens toward v whenever v changes (jumps instantly under reduced motion).
+function TN({ v, fmt }: { v: number; fmt: (x: number) => string }) {
+    const [d, setD] = useState(v);
+    const prev = useRef(v);
+    useEffect(() => {
+        const from = prev.current;
+        prev.current = v;
+        if (from === v || reducedMotion()) { setD(v); return; }
+        const t0 = performance.now();
+        let raf = 0;
+        const step = (now: number) => { const k = Math.min(1, (now - t0) / 380); const e = 1 - Math.pow(1 - k, 3); setD(from + (v - from) * e); if (k < 1) raf = requestAnimationFrame(step); };
+        raf = requestAnimationFrame(step);
+        return () => cancelAnimationFrame(raf);
+    }, [v]);
+    return <>{fmt(d)}</>;
+}
+
+// Accuracy heat: red (50%) -> amber (75%) -> green (100%), soft fill for table cells.
+const heatBg = (a: number) => {
+    const t = Math.max(0, Math.min(1, (a - 0.5) * 2));
+    const mix = (c1: number[], c2: number[], k: number) => c1.map((x, i) => Math.round(x + (c2[i] - x) * k));
+    const c = t < 0.5 ? mix([239, 68, 68], [245, 158, 11], t * 2) : mix([245, 158, 11], [16, 185, 129], (t - 0.5) * 2);
+    return `rgba(${c[0]},${c[1]},${c[2]},0.16)`;
+};
+
 function Logo() {
     return <svg className="gt-logo" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
         <rect width="34" height="34" rx="5" fill="#0b0b0b" stroke="rgba(255,176,0,.55)" strokeWidth="1.3" />
@@ -471,24 +498,38 @@ function Bench() {
     const clearImp = () => { setImp(null); try { localStorage.removeItem('kestrel-import'); } catch { /* private mode */ } };
     const clearImpB = () => { setImpB(null); try { localStorage.removeItem('kestrel-import-b'); } catch { /* private mode */ } };
     const impRow = imp ? { name: `${imp.model} (imported)`, all: imp.overall, d: [1, 2, 3].map((k) => { const x = imp.byDiff[String(k)]; return typeof x === 'number' ? x / 100 : 0; }) } : null;
+    const [live, setLive] = useState<{ phase: string; done: number; total: number; rows: any[] } | null>(null);
     const run = () => {
         setBusy(true);
-        setTimeout(() => {
+        setRes(null);
+        setTimeout(async () => {
+            // Phase 1: generate and verify, streaming progress.
             const tasks: Task[] = [];
-            for (let i = 0; i < n; i++) tasks.push(makeTask(1000 + i, CHARTS[i % 7], ((Math.floor(i / 7) % 3) + 1) as 1 | 2 | 3));
-            const okTasks = tasks.filter((t) => verify(t, draw(t)).ok).length;
+            let okTasks = 0;
+            for (let i = 0; i < n; i++) {
+                const t = makeTask(1000 + i, CHARTS[i % 7], ((Math.floor(i / 7) % 3) + 1) as 1 | 2 | 3);
+                tasks.push(t);
+                if (verify(t, draw(t)).ok) okTasks++;
+                if (i % 40 === 39 || i === n - 1) { setLive({ phase: `Checking drawings - ${okTasks} of ${i + 1} verified`, done: (i + 1) / n * 0.65, total: 1, rows: [] }); await new Promise((r2) => setTimeout(r2, 0)); }
+            }
+            // Phase 2: score solvers one at a time; rows land as each finishes.
             const r = rng(99);
             const solvers = [...PROFILES.map((p) => ({ name: p.name, f: (t: Task) => simulate(t, p, r) })), { name: 'random-prior', f: (t: Task) => randomPrior(t, r) }];
-            const rows = solvers.map((s) => {
+            const rows: any[] = [];
+            for (let si = 0; si < solvers.length; si++) {
+                const s = solvers[si];
                 const hit = [0, 0, 0], tot = [0, 0, 0];
                 const ch: Record<string, [number, number]> = {};
                 tasks.forEach((t) => {
                     tot[t.diff - 1]++; hit[t.diff - 1] += +isCorrect(t, s.f(t));
                     const c = ch[t.chart] || [0, 0]; ch[t.chart] = [c[0] + +isCorrect(t, s.f(t)), c[1] + 1];
                 });
-                return { name: s.name, byDiff: hit.map((h, i) => h / tot[i]), all: hit.reduce((a, b) => a + b, 0) / n, byChart: ch };
-            });
+                rows.push({ name: s.name, byDiff: hit.map((h, i) => h / tot[i]), all: hit.reduce((a, b) => a + b, 0) / n, byChart: ch });
+                setLive({ phase: `Scoring ${s.name}`, done: 0.65 + ((si + 1) / solvers.length) * 0.35, total: 1, rows: [...rows] });
+                await new Promise((r2) => setTimeout(r2, 60));
+            }
             setRes({ n, ok: okTasks, rows });
+            setLive(null);
             setBusy(false);
         }, 30);
     };
@@ -510,6 +551,11 @@ function Bench() {
                 <button type="button" className="gt-btn" disabled={busy} onClick={run}>{busy ? 'Running...' : 'Run benchmark'}</button>
                 {res && <button type="button" className="gt-btn alt" onClick={resCsv}>Export CSV</button>}
                 {res && <button type="button" className="gt-btn alt" onClick={resMd}>Export report (.md)</button>}</div>
+            {busy && live && <div className="gt-livebox">
+                <div className="gt-row between"><span className="gt-hint">{live.phase}</span><b className="gt-count">{Math.round(live.done * 100)}%</b></div>
+                <div className="gt-progress"><i style={{ width: `${live.done * 100}%` }} /></div>
+            </div>}
+            {busy && live && live.rows.length > 0 && <Table rows={live.rows.map((r: any) => ({ name: r.name, all: r.all, d: r.byDiff }))} />}
             {res && <>
                 <div className="gt-banner ok">{res.ok} of {res.n} tasks passed the drawing check</div>
                 <Table rows={[...(impRow ? [impRow] : []), ...res.rows.map((r: any) => ({ name: r.name, all: r.all, d: r.byDiff }))]} />
@@ -569,9 +615,11 @@ function Lab() {
     const [res, setRes] = useState<any>(null);
     const [busy, setBusy] = useState(false);
     const sample = useMemo(() => { const t = makeTask(9001, 'bar', 2); return LAB_CONDS.map((c) => { const t2 = c.apply(t); return { label: c.short, t: t2, dr: draw(t2) }; }); }, []);
+    const [live, setLive] = useState<{ done: number; rows: any[] } | null>(null);
     const run = () => {
         setBusy(true);
-        setTimeout(() => {
+        setRes(null);
+        setTimeout(async () => {
             const r = rng(4242);
             const rows = PROFILES.map((p) => ({ name: p.name, cells: LAB_CONDS.map(() => ({ ok: 0, n: 0 })) }));
             let rejected = 0;
@@ -582,8 +630,10 @@ function Lab() {
                     if (!verify(t, draw(t)).ok) { rejected++; return; }
                     rows.forEach((row, ri) => { row.cells[ci].n++; row.cells[ci].ok += +isCorrect(t, simulate(t, PROFILES[ri], r)); });
                 });
+                if (i % 25 === 24 || i === n - 1) { setLive({ done: (i + 1) / n, rows: rows.map((row) => ({ name: row.name, cells: row.cells.map((c) => ({ ...c })) })) }); await new Promise((r2) => setTimeout(r2, 0)); }
             }
             setRes({ rows, n, rejected });
+            setLive(null);
             setBusy(false);
         }, 30);
     };
@@ -617,14 +667,19 @@ function Lab() {
                 <button type="button" className="gt-btn" disabled={busy} onClick={run}>{busy ? 'Running...' : 'Run the experiment'}</button>
                 {res && <button type="button" className="gt-btn alt" onClick={exportCsv}>Export CSV</button>}</div>
             <div className="gt-grid four">{sample.map((s) => <article key={s.label} className="gt-card gt-mini">
-                <ChartView t={s.t} dr={s.dr} />
+                <ChartView t={s.t} dr={s.dr} canonical />
                 <div className="gt-card-head mini"><span className="gt-chip neutral">{s.label}</span></div>
             </article>)}</div>
             <p className="gt-hint centre">One task, four presentations. Truncation applies to bar and line charts only.</p>
+            {busy && live && <div className="gt-livebox">
+                <div className="gt-row between"><span className="gt-hint">Re-drawing and scoring {n} tasks under four conditions</span><b className="gt-count">{Math.round(live.done * 100)}%</b></div>
+                <div className="gt-progress"><i style={{ width: `${live.done * 100}%` }} /></div>
+                <div className="gt-scroll"><table className="gt-table wide"><thead><tr><th>Reader</th>{LAB_CONDS.map((c) => <th key={c.id}>{c.short}</th>)}</tr></thead><tbody>{live.rows.map((row: any) => <tr key={row.name}><td>{row.name}</td>{row.cells.map((c: any, ci: number) => { const a = c.n ? c.ok / c.n : 0; return <td key={ci} style={{ background: c.n ? heatBg(a) : undefined }}><b><TN v={a * 100} fmt={(x) => x.toFixed(1) + '%'} /></b></td>; })}</tr>)}</tbody></table></div>
+            </div>}
             {res && <>
                 <div className="gt-banner ok">{headline()}</div>
                 <div className="gt-scroll"><table className="gt-table wide"><thead><tr><th>Reader</th>{LAB_CONDS.map((c) => <th key={c.id}>{c.short}</th>)}</tr></thead>
-                    <tbody>{res.rows.map((row: any, ri: number) => <tr key={row.name} className="ks-row" style={{ animationDelay: `${ri * 90}ms` }}><td>{row.name}</td>{row.cells.map((c: any, ci: number) => { const a = (c.ok / c.n) * 100; const d = ci === 0 ? 0 : (c.ok / c.n - row.cells[0].ok / row.cells[0].n) * 100; return <td key={ci}><b>{a.toFixed(1)}%</b>{ci > 0 && <span className="gt-delta">{d > 0 ? '+' : ''}{d.toFixed(1)}</span>}</td>; })}</tr>)}</tbody></table></div>
+                    <tbody>{res.rows.map((row: any, ri: number) => <tr key={row.name} className="ks-row" style={{ animationDelay: `${ri * 90}ms` }}><td>{row.name}</td>{row.cells.map((c: any, ci: number) => { const a = (c.ok / c.n) * 100; const d = ci === 0 ? 0 : (c.ok / c.n - row.cells[0].ok / row.cells[0].n) * 100; return <td key={ci} style={{ background: heatBg(c.ok / c.n) }}><b>{a.toFixed(1)}%</b>{ci > 0 && <span className="gt-delta">{d > 0 ? '+' : ''}{d.toFixed(1)}</span>}</td>; })}</tr>)}</tbody></table></div>
                 <p className="gt-hint">{res.rejected} variants rejected by the read-back check and excluded. Numbers in brackets are percentage points vs baseline. Seeds and the noise stream are fixed, so re-running reproduces this table exactly.</p>
             </>}
         </section>
@@ -633,7 +688,7 @@ function Lab() {
 
 function Table({ rows }: { rows: { name: string; all: number; d: number[] }[] }) {
     return <div className="gt-scroll"><table className="gt-table wide"><thead><tr><th>Solver</th><th>Overall</th><th>Easy</th><th>Medium</th><th>Hard</th></tr></thead>
-        <tbody>{rows.map((r, ri) => <tr key={r.name} className="ks-row" style={{ animationDelay: `${ri * 80}ms` }}><td>{r.name}</td><td><b>{pct(r.all)}</b></td>{r.d.map((x, i) => <td key={i}>{pct(x)}</td>)}</tr>)}</tbody></table></div>;
+        <tbody>{rows.map((r, ri) => <tr key={r.name} className="ks-row" style={{ animationDelay: `${ri * 80}ms` }}><td>{r.name}</td><td style={{ background: heatBg(r.all) }}><b>{pct(r.all)}</b></td>{r.d.map((x, i) => <td key={i} style={{ background: heatBg(x) }}>{pct(x)}</td>)}</tr>)}</tbody></table></div>;
 }
 
 function Data() {
@@ -685,8 +740,8 @@ function Stats() {
             <p>Every answer you give in Studio is stored in this browser only. Nothing leaves the device.</p>
             {n === 0 ? <p className="gt-hint">No answers yet. Solve a few tasks in Studio and come back.</p> : <>
                 <div className="gt-stats">
-                    <div><b>{ok}/{n}</b><span>correct</span></div>
-                    <div><b>{pct(ok / n)}</b><span>accuracy</span></div>
+                    <div><b><TN v={ok} fmt={(x) => String(Math.round(x))} />/{n}</b><span>correct</span></div>
+                    <div><b><TN v={ok / n} fmt={pct} /></b><span>accuracy</span></div>
                     <div><b>{(hist.reduce((a, h) => a + h.secs, 0) / n).toFixed(0)}s</b><span>avg time</span></div>
                     <div><b>{hist.filter((h) => h.ok).length > 0 ? Math.max(...hist.map((h) => h.secs)) + 's' : '-'}</b><span>slowest</span></div>
                     {duels.w + duels.l > 0 && <div><b>{duels.w}-{duels.l}</b><span>duels won-lost</span></div>}
@@ -727,9 +782,17 @@ function About() {
 function App() {
     const [tab, setTab] = useState<Tab>(() => { const q = new URLSearchParams(window.location.search).get('tab'); return (['studio', 'factory', 'bench', 'lab', 'data', 'stats', 'about'] as Tab[]).includes(q as Tab) ? (q as Tab) : 'studio'; });
     const tabs: [Tab, string][] = [['studio', 'Studio'], ['factory', 'Factory'], ['bench', 'Benchmark'], ['lab', 'Lab'], ['data', 'Samples'], ['stats', 'Stats'], ['about', 'About']];
+    useEffect(() => {
+        if (reducedMotion()) return;
+        let raf = 0;
+        const mv = (e: PointerEvent) => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { document.documentElement.style.setProperty('--mx', `${e.clientX}px`); document.documentElement.style.setProperty('--my', `${e.clientY}px`); }); };
+        window.addEventListener('pointermove', mv);
+        return () => { window.removeEventListener('pointermove', mv); cancelAnimationFrame(raf); };
+    }, []);
+    useEffect(() => { document.documentElement.dataset.tab = tab; }, [tab]);
     return <div className="gt-app">
         <header className="gt-bar">
-            <div className="gt-brand"><Logo /><div><b>Kestrel</b></div></div>
+            <div className="gt-brand"><Logo /><div><b>Kestrel</b></div><span className="gt-live"><i />live</span></div>
             <nav aria-label="Sections">{tabs.map(([k, l]) => <button key={k} type="button" aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)}>{l}</button>)}</nav>
         </header>
         <main key={tab} className="gt-fade">{tab === 'studio' ? <Studio /> : tab === 'factory' ? <Factory onPractice={(t) => { try { localStorage.setItem('kestrel-custom', JSON.stringify(t)); } catch { /* private mode */ } setTab('studio'); }} /> : tab === 'bench' ? <Bench /> : tab === 'lab' ? <Lab /> : tab === 'data' ? <Data /> : tab === 'stats' ? <Stats /> : <About />}</main>

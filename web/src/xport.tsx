@@ -158,7 +158,7 @@ export function downloadText(name: string, text: string, type = 'text/plain') {
 }
 
 export async function pngFor(t: Task): Promise<Blob> {
-    const svg = renderToStaticMarkup(<ChartView t={t} dr={draw(t)} />).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" ');
+    const svg = renderToStaticMarkup(<ChartView t={t} dr={draw(t)} canonical />).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" ');
     const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
     try {
         const img = new Image();
