@@ -11,12 +11,10 @@ type Tab = 'studio' | 'factory' | 'bench' | 'lab' | 'data' | 'stats' | 'about';
 
 function Logo() {
     return <svg className="gt-logo" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
-        <defs><linearGradient id="kg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#3ddc97" /><stop offset="1" stopColor="#1d9e6c" /></linearGradient></defs>
-        <rect className="kl-bg" width="34" height="34" rx="9" fill="url(#kg)" />
-        <rect className="kl-el" x="7" y="18" width="4.6" height="9" rx="1.2" fill="#05271a" />
-        <rect className="kl-el" x="14.7" y="12" width="4.6" height="15" rx="1.2" fill="#05271a" />
-        <rect className="kl-el" x="22.4" y="7" width="4.6" height="20" rx="1.2" fill="#05271a" opacity=".82" />
-        <path className="kl-el2" d="M6.5 9.5l2.6 2.6L13.5 7" fill="none" stroke="#05271a" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
+        <rect width="34" height="34" rx="5" fill="#0b0b0b" stroke="rgba(255,176,0,.55)" strokeWidth="1.3" />
+        <path d="M6.5 10.5 L22 8 L28.5 12.5 L25 15 L27 18.5 L20 15.5 L17.5 26 L11.5 20 L8 21.5 Z" fill="#ffb000" />
+        <path d="M9.5 13.5 L14.5 15.5 L9 17.5 Z" fill="#0b0b0b" />
+        <circle cx="21" cy="12.3" r="1.6" fill="#0b0b0b" />
     </svg>;
 }
 
@@ -214,7 +212,7 @@ function Studio() {
                     <div className="gt-seg">{PROFILES.map((p) => <button key={p.name} type="button" onClick={() => startDuel(p.name)}>{p.name.replace('sim-', '')}</button>)}</div>
                     {duelRec.w + duelRec.l > 0 && <p className="gt-hint">Your record: {duelRec.w} won, {duelRec.l} lost.</p>}
                 </> : <>
-                    <div className="gt-duelscore"><b>{duel.you}</b><span>you</span><em>&middot;</em><b>{duel.them}</b><span>{duel.opp.name}</span></div>
+                    <div className="gt-duelscore"><b key={'y' + duel.you} className="ks-score">{duel.you}</b><span>you</span><em>&middot;</em><b key={'t' + duel.them} className="ks-score">{duel.them}</b><span>{duel.opp.name}</span></div>
                     {!duel.over && duel.oppOk === null && done === null && <p className="gt-hint">{duel.opp.name} is thinking...</p>}
                     {!duel.over && duel.oppOk !== null && done === null && <p className="gt-hint">{duel.opp.name} has locked in. Your move.</p>}
                     {!duel.over && done !== null && duel.oppOk === null && <p className="gt-hint">Waiting for {duel.opp.name}...</p>}
@@ -519,7 +517,7 @@ function Bench() {
                 <div className="gt-scroll"><table className="gt-table wide"><thead><tr><th>Solver</th>{CHARTS.map((c) => <th key={c}>{CHART_LABEL[c]}</th>)}</tr></thead>
                     <tbody>
                         {imp && <tr><td>{imp.model} (imported)</td>{CHARTS.map((c) => <td key={c}>{typeof imp.byChart[c] === 'number' ? pct(imp.byChart[c] / 100) : '-'}</td>)}</tr>}
-                        {res.rows.map((r: any) => <tr key={r.name}><td>{r.name}</td>{CHARTS.map((c) => { const x = r.byChart[c]; return <td key={c}>{x ? pct(x[0] / x[1]) : '-'}</td>; })}</tr>)}
+                        {res.rows.map((r: any, ri: number) => <tr key={r.name} className="ks-row" style={{ animationDelay: `${ri * 70}ms` }}><td>{r.name}</td>{CHARTS.map((c) => { const x = r.byChart[c]; return <td key={c}>{x ? pct(x[0] / x[1]) : '-'}</td>; })}</tr>)}
                     </tbody></table></div>
             </>}
         </section>
@@ -545,7 +543,7 @@ function Bench() {
                 return <>
                     <h3 className="gt-sub">Model comparison <button type="button" className="gt-link" onClick={clearImpB}>clear second model</button></h3>
                     <div className="gt-scroll"><table className="gt-table wide"><thead><tr><th></th><th>{imp.model}</th><th>{impB.model}</th><th>Difference</th></tr></thead>
-                        <tbody>{rows.map((r) => { const d = r.a !== null && r.b !== null ? r.a - r.b : null; return <tr key={r.label}><td>{r.label}</td><td>{r.a === null ? '-' : `${r.a.toFixed(1)}%`}</td><td>{r.b === null ? '-' : `${r.b.toFixed(1)}%`}</td><td>{d === null ? '-' : `${d > 0 ? '+' : ''}${d.toFixed(1)} pp`}</td></tr>; })}</tbody></table></div>
+                        <tbody>{rows.map((r, ri) => { const d = r.a !== null && r.b !== null ? r.a - r.b : null; return <tr key={r.label} className="ks-row" style={{ animationDelay: `${ri * 55}ms` }}><td>{r.label}</td><td>{r.a === null ? '-' : `${r.a.toFixed(1)}%`}</td><td>{r.b === null ? '-' : `${r.b.toFixed(1)}%`}</td><td>{d === null ? '-' : `${d > 0 ? '+' : ''}${d.toFixed(1)} pp`}</td></tr>; })}</tbody></table></div>
                 </>;
             })()}
         </section>
@@ -626,7 +624,7 @@ function Lab() {
             {res && <>
                 <div className="gt-banner ok">{headline()}</div>
                 <div className="gt-scroll"><table className="gt-table wide"><thead><tr><th>Reader</th>{LAB_CONDS.map((c) => <th key={c.id}>{c.short}</th>)}</tr></thead>
-                    <tbody>{res.rows.map((row: any) => <tr key={row.name}><td>{row.name}</td>{row.cells.map((c: any, ci: number) => { const a = (c.ok / c.n) * 100; const d = ci === 0 ? 0 : (c.ok / c.n - row.cells[0].ok / row.cells[0].n) * 100; return <td key={ci}><b>{a.toFixed(1)}%</b>{ci > 0 && <span className="gt-delta">{d > 0 ? '+' : ''}{d.toFixed(1)}</span>}</td>; })}</tr>)}</tbody></table></div>
+                    <tbody>{res.rows.map((row: any, ri: number) => <tr key={row.name} className="ks-row" style={{ animationDelay: `${ri * 90}ms` }}><td>{row.name}</td>{row.cells.map((c: any, ci: number) => { const a = (c.ok / c.n) * 100; const d = ci === 0 ? 0 : (c.ok / c.n - row.cells[0].ok / row.cells[0].n) * 100; return <td key={ci}><b>{a.toFixed(1)}%</b>{ci > 0 && <span className="gt-delta">{d > 0 ? '+' : ''}{d.toFixed(1)}</span>}</td>; })}</tr>)}</tbody></table></div>
                 <p className="gt-hint">{res.rejected} variants rejected by the read-back check and excluded. Numbers in brackets are percentage points vs baseline. Seeds and the noise stream are fixed, so re-running reproduces this table exactly.</p>
             </>}
         </section>
@@ -635,7 +633,7 @@ function Lab() {
 
 function Table({ rows }: { rows: { name: string; all: number; d: number[] }[] }) {
     return <div className="gt-scroll"><table className="gt-table wide"><thead><tr><th>Solver</th><th>Overall</th><th>Easy</th><th>Medium</th><th>Hard</th></tr></thead>
-        <tbody>{rows.map((r) => <tr key={r.name}><td>{r.name}</td><td><b>{pct(r.all)}</b></td>{r.d.map((x, i) => <td key={i}>{pct(x)}</td>)}</tr>)}</tbody></table></div>;
+        <tbody>{rows.map((r, ri) => <tr key={r.name} className="ks-row" style={{ animationDelay: `${ri * 80}ms` }}><td>{r.name}</td><td><b>{pct(r.all)}</b></td>{r.d.map((x, i) => <td key={i}>{pct(x)}</td>)}</tr>)}</tbody></table></div>;
 }
 
 function Data() {
