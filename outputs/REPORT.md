@@ -55,3 +55,6 @@ The same generator, verifier and benchmark run in the browser app: Studio (live 
 
 ## Big update 3: Arena
 Rated Elo play, calibration scoring, reproducible exams with certificate, and mistake review. Engines tested in tests/arena-bulk.ts (0 failures, 300/300 reproducible exams, sim solver ordering holds). UI tested end to end in a browser with no console errors.
+
+## Big update 4: Proof
+Verification certificates (SHA-256), a certificate checker that rebuilds the task from its seed, and worked solutions. 600/600 certificates valid, 1800/1800 tampered certificates rejected. Browser-tested with no console errors.

@@ -9,12 +9,13 @@ import { Quiz, parseQuizHash } from './quiz';
 import { Studio3D } from './studio3d';
 import { Builder, builderHash } from './builder';
 import { Arena, examHash, logMistake } from './arena';
+import { Proof } from './proof';
 import { Explain, Help, Palette, Tour, type Cmd } from './extras';
 import { csvFor, downloadBlob, downloadText, evalPackJsonl, jsonlFor, pngFor, runnerPy, taskRecord, zipStore } from './xport';
 import './app.css';
 
 const pct = (x: number) => `${(100 * x).toFixed(1)}%`;
-type Tab = 'studio' | 'factory' | 'bench' | 'lab' | 'code' | 'quiz' | 'data' | 'stats' | 'about';
+type Tab = 'arena' | 'd3' | 'builder' | 'proof' | 'studio' | 'factory' | 'bench' | 'lab' | 'code' | 'quiz' | 'data' | 'stats' | 'about';
 
 const reducedMotion = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -815,8 +816,8 @@ function About() {
 }
 
 function App() {
-    const [tab, setTab] = useState<Tab>(() => { if (parseQuizHash()) return 'quiz'; if (builderHash()) return 'builder'; if (examHash()) return 'arena'; const q = new URLSearchParams(window.location.search).get('tab'); return (['studio', 'factory', 'bench', 'lab', 'code', 'arena', 'quiz', 'd3', 'builder', 'data', 'stats', 'about'] as Tab[]).includes(q as Tab) ? (q as Tab) : 'studio'; });
-    const tabs: [Tab, string][] = [['studio', 'Studio'], ['factory', 'Factory'], ['bench', 'Benchmark'], ['lab', 'Lab'], ['code', 'Code'], ['arena', 'Arena'], ['quiz', 'Quiz'], ['d3', '3D'], ['builder', 'Builder'], ['data', 'Samples'], ['stats', 'Stats'], ['about', 'About']];
+    const [tab, setTab] = useState<Tab>(() => { if (parseQuizHash()) return 'quiz'; if (builderHash()) return 'builder'; if (examHash()) return 'arena'; const q = new URLSearchParams(window.location.search).get('tab'); return (['studio', 'factory', 'bench', 'lab', 'code', 'arena', 'quiz', 'd3', 'builder', 'proof', 'data', 'stats', 'about'] as Tab[]).includes(q as Tab) ? (q as Tab) : 'studio'; });
+    const tabs: [Tab, string][] = [['studio', 'Studio'], ['factory', 'Factory'], ['bench', 'Benchmark'], ['lab', 'Lab'], ['code', 'Code'], ['arena', 'Arena'], ['quiz', 'Quiz'], ['d3', '3D'], ['builder', 'Builder'], ['proof', 'Proof'], ['data', 'Samples'], ['stats', 'Stats'], ['about', 'About']];
     useEffect(() => {
         if (reducedMotion()) return;
         let raf = 0;
@@ -840,7 +841,7 @@ function App() {
             if (!typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
                 const now = Date.now();
                 if (e.key === 'g') { (window as any).__ksG = now; return; }
-                const MAP: Record<string, Tab> = { s: 'studio', f: 'factory', b: 'bench', l: 'lab', c: 'code', q: 'quiz', '3': 'd3', e: 'builder', r: 'arena', d: 'data', t: 'stats', a: 'about' };
+                const MAP: Record<string, Tab> = { s: 'studio', f: 'factory', b: 'bench', l: 'lab', c: 'code', q: 'quiz', '3': 'd3', e: 'builder', r: 'arena', p: 'proof', d: 'data', t: 'stats', a: 'about' };
                 if (now - ((window as any).__ksG || 0) < 1200 && MAP[e.key]) { (window as any).__ksG = 0; setTab(MAP[e.key]); }
             }
         };
@@ -869,7 +870,7 @@ function App() {
             <div className="gt-brand"><Logo /><div><b>Kestrel</b></div><span className="gt-live"><i />live</span><button type="button" className="ks-kbtn" aria-label="Open command palette" onClick={() => setPal(true)}>Ctrl K</button></div>
             <nav aria-label="Sections" ref={(el) => { el?.querySelector('[aria-current="page"]')?.scrollIntoView({ inline: 'center', block: 'nearest' }); }}>{tabs.map(([k, l]) => <button key={k} type="button" aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)}>{l}</button>)}</nav>
         </header>
-        <main key={tab} id="ks-main" tabIndex={-1} className="gt-fade">{tab === 'studio' ? <Studio /> : tab === 'factory' ? <Factory onPractice={(t) => { try { localStorage.setItem('kestrel-custom', JSON.stringify(t)); } catch { /* private mode */ } setTab('studio'); }} /> : tab === 'bench' ? <Bench /> : tab === 'lab' ? <Lab /> : tab === 'code' ? <CodeLab /> : tab === 'quiz' ? <Quiz /> : tab === 'arena' ? <Arena /> : tab === 'd3' ? <Studio3D /> : tab === 'builder' ? <Builder onPractice={(t) => { try { localStorage.setItem('kestrel-custom', JSON.stringify(t)); } catch { /* private mode */ } window.history.replaceState(null, '', window.location.pathname); setTab('studio'); }} /> : tab === 'data' ? <Data /> : tab === 'stats' ? <Stats /> : <About />}</main>
+        <main key={tab} id="ks-main" tabIndex={-1} className="gt-fade">{tab === 'studio' ? <Studio /> : tab === 'factory' ? <Factory onPractice={(t) => { try { localStorage.setItem('kestrel-custom', JSON.stringify(t)); } catch { /* private mode */ } setTab('studio'); }} /> : tab === 'bench' ? <Bench /> : tab === 'lab' ? <Lab /> : tab === 'code' ? <CodeLab /> : tab === 'quiz' ? <Quiz /> : tab === 'arena' ? <Arena /> : tab === 'd3' ? <Studio3D /> : tab === 'builder' ? <Builder onPractice={(t) => { try { localStorage.setItem('kestrel-custom', JSON.stringify(t)); } catch { /* private mode */ } window.history.replaceState(null, '', window.location.pathname); setTab('studio'); }} /> : tab === 'proof' ? <Proof /> : tab === 'data' ? <Data /> : tab === 'stats' ? <Stats /> : <About />}</main>
     </div>;
 }
 

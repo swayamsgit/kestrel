@@ -135,3 +135,7 @@ Generate your own charts from your own data. Paste or type a table (first row is
 ## Arena
 
 Rated play (Elo, difficulty adapts), calibration (confidence before answering, Brier score), reproducible 10-task exams with a report card, certificate PNG and `#exam=code` links, and a mistake-review box. Every task is a verified chart. Simulated solvers (sim-strong, sim-mid, sim-weak) are clearly labelled and rank in the expected order. Bulk test: `tests/arena-bulk.ts`, 300/300 exams reproducible and verified.
+
+## Proof
+
+Every task can issue a verification certificate: a SHA-256 hash over the task id, template, answer, the answer recovered from the drawn chart, and the read error. The checker rebuilds the task from its seed and re-runs the read-back, so a certificate passes only if the hash, the seed, the answer and the read-back all agree. A worked solution lists the values read from the drawing and the recovered answer. Bulk test `tests/proof-bulk.ts`: 600 certificates all valid, 1800 tampered copies (answer, seed, verified flag) all rejected.
