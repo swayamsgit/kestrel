@@ -49,8 +49,30 @@ function Studio() {
     const [custom, setCustom] = useState<Task | null>(() => { try { const s = localStorage.getItem('kestrel-custom'); if (s) { localStorage.removeItem('kestrel-custom'); return JSON.parse(s); } } catch { /* private mode */ } return null; });
     const [duel, setDuel] = useState<DuelState | null>(null);
     const [duelRec, setDuelRec] = useState(loadDuelRec);
+    const [train, setTrain] = useState<string | null>(null);
     const t0 = useRef(Date.now());
-    const task = useMemo(() => custom ?? makeTask(seed, chart === 'any' ? undefined : chart, diff), [custom, seed, chart, diff]);
+    const task = useMemo(() => {
+        if (custom) return custom;
+        if (train) {
+            for (let s = seed; s < seed + 400; s++) {
+                const t = makeTask(s, chart === 'any' ? undefined : chart, diff);
+                if (t.skill === train) return t;
+            }
+        }
+        return makeTask(seed, chart === 'any' ? undefined : chart, diff);
+    }, [custom, train, seed, chart, diff]);
+    const weakest = useMemo(() => {
+        try {
+            const h = JSON.parse(localStorage.getItem('kestrel-history') || '[]');
+            const m: Record<string, [number, number]> = {};
+            h.forEach((x: any) => { const c = m[x.skill] || [0, 0]; m[x.skill] = [c[0] + (x.ok ? 1 : 0), c[1] + 1]; });
+            const elig = Object.entries(m).filter(([, v]) => v[1] >= 3);
+            if (!elig.length) return null;
+            elig.sort((a, b) => a[1][0] / a[1][1] - b[1][0] / b[1][1]);
+            return { skill: elig[0][0], acc: elig[0][1][0] / elig[0][1][1], n: elig[0][1][1] };
+        } catch { return null; }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [stats.n]);
     const dr = useMemo(() => draw(task), [task]);
     const v = useMemo(() => verify(task, dr), [task, dr]);
     const numeric = task.atype === 'number' || task.atype === 'count';
@@ -143,7 +165,7 @@ function Studio() {
     const rows = task.chart === 'scatter' ? [] : task.data.categories.map((c, i) => [c, ...Object.keys(task.data.series).map((s) => task.data.series[s][i])]);
     return <div className="gt-studio">
         <section className="gt-card gt-main">
-            <div className="gt-card-head"><span className="gt-chip">{CHART_LABEL[task.chart]}</span><span className="gt-chip neutral">{['Easy', 'Medium', 'Hard'][task.diff - 1]}</span><span className="gt-chip neutral">{task.skill.replace('_', ' ')}</span>{sprint && !sprint.over && <span className="gt-chip on">sprint {sprint.left}s · {sprint.ok}/{sprint.n}</span>}{duelOn && duel && <span className="gt-chip on">duel {duel.you}-{duel.them} vs {duel.opp.name}</span>}{custom && <span className="gt-chip on">custom task</span>}<span className="gt-id">task {task.id}</span></div>
+            <div className="gt-card-head"><span className="gt-chip">{CHART_LABEL[task.chart]}</span><span className="gt-chip neutral">{['Easy', 'Medium', 'Hard'][task.diff - 1]}</span><span className="gt-chip neutral">{task.skill.replace('_', ' ')}</span>{sprint && !sprint.over && <span className="gt-chip on">sprint {sprint.left}s · {sprint.ok}/{sprint.n}</span>}{duelOn && duel && <span className="gt-chip on">duel {duel.you}-{duel.them} vs {duel.opp.name}</span>}{train && <span className="gt-chip on">training: {train.replace('_', ' ')}</span>}{custom && <span className="gt-chip on">custom task</span>}<span className="gt-id">task {task.id}</span></div>
             <div key={task.id} className="gt-enter"><ChartView t={task} dr={dr} /></div>
             <ol className="gt-pipe" key={'p' + task.id} aria-label="Pipeline">{['Sample data', 'Pick question', 'Compute answer', 'Draw chart', 'Read back'].map((l, i) => <li key={l} style={{ animationDelay: `${i * 140}ms` }}>{l}</li>)}<li className={v.ok ? 'last ok' : 'last no'} style={{ animationDelay: '700ms' }}>{v.ok ? 'Verified' : 'Rejected'}</li></ol>
             <h2 className="gt-q">{task.question}</h2>
@@ -217,6 +239,8 @@ function Studio() {
                 {log.length > 0 && <ul className="gt-log">{log.map((e, i) => <li key={e.id + i} className={e.ok ? 'ok' : 'no'}><span>{e.ok ? '✓' : '✗'}</span>{e.id}<em>{CHART_LABEL[e.chart]}</em></li>)}</ul>}
                 {allTime.n > 0 && <p className="gt-hint">All time: {allTime.ok}/{allTime.n} correct ({pct(allTime.ok / allTime.n)}), best streak {allTime.best}</p>}
                 {(!sprint || sprint.over) && <button type="button" className="gt-btn alt" onClick={() => { setDuel(null); setSprint({ left: 60, n: 0, ok: 0, best: 0, streak: 0, over: false }); }}>Start 60s sprint</button>}
+                {!train && weakest && <button type="button" className="gt-btn alt" onClick={() => { setTrain(weakest.skill); go(seed + 1); }}>Train weakest skill: {weakest.skill.replace('_', ' ')} ({pct(weakest.acc)} over {weakest.n})</button>}
+                {train && <p className="gt-hint">Training mode: every task targets {train.replace('_', ' ')}. <button type="button" className="gt-link" onClick={() => { setTrain(null); go(seed + 1); }}>Stop training</button></p>}
                 {sprint && sprint.over && <div className="gt-banner ok" role="status">Sprint over: {sprint.ok} of {sprint.n} correct, best streak {sprint.best}</div>}
                 {sprint && !sprint.over && <p className="gt-hint">Sprint running: answers auto-advance. {sprint.left}s left.</p>}
             </section>
@@ -301,6 +325,45 @@ function Custom({ onPractice }: { onPractice: (t: Task) => void }) {
     </section>;
 }
 
+function VerifyAny() {
+    const [txt, setTxt] = useState('');
+    const [res, setRes] = useState<any>(null);
+    const check = () => {
+        try {
+            const rec = JSON.parse(txt.trim().split('\n')[0]);
+            if (!rec || !rec.data || !rec.template) throw new Error('bad');
+            if (rec.params === undefined || rec.params === null) { setRes({ err: 'This row has no params field (exported before v3.3), so its answer cannot be recomputed. Re-export with the current app or Python package.' }); return; }
+            const t: Task = { id: rec.id ?? 'pasted', seed: -1, chart: rec.chart, diff: rec.difficulty ?? 1, template: rec.template, skill: rec.skill ?? '', question: rec.question ?? '', answer: rec.answer, atype: rec.answer_type, tol: rec.tolerance ?? 0, params: rec.params, data: rec.data, style: { labels: true, grid: true, truncate: false, palette: 0 }, title: rec.title ?? '', options: rec.options ?? [] };
+            const dr = draw(t);
+            const v = verify(t, dr);
+            setRes({ t, dr, v });
+        } catch { setRes({ err: 'Could not parse that as a Kestrel JSONL row. Paste one full line from a tasks.jsonl export.' }); }
+    };
+    return <section className="gt-card">
+        <h2>Verify any exported task</h2>
+        <p>Do not take the dataset on faith. Paste one row from a tasks.jsonl export and the app redraws the chart from the data, reads the drawing back and checks whether the stated answer reproduces - the same check the generator runs.</p>
+        <div className="gt-row">
+            <textarea className="gt-code" rows={3} placeholder='Paste one JSONL row, e.g. {"id":"09d7e26f", ...}' value={txt} onChange={(e) => setTxt(e.target.value)} />
+        </div>
+        <div className="gt-row btns"><button type="button" className="gt-btn" disabled={!txt.trim()} onClick={check}>Re-verify this task</button></div>
+        {res && (res.err ? <div className="gt-banner no">{res.err}</div> : <>
+            <div className={`gt-banner ${res.v.ok ? 'ok' : 'no'}`}>{res.v.ok ? <>Verified: the drawing reproduces the stated answer <b>{fmtAnswer(res.t, res.t.answer)}</b>.</> : <>Rejected: the drawing gives <b>{fmtAnswer(res.t, res.v.recovered)}</b>, not the stated answer <b>{fmtAnswer(res.t, res.t.answer)}</b>.</>}</div>
+            <div className="gt-custom-grid">
+                <div><ChartView t={res.t} dr={res.dr} /></div>
+                <div>
+                    <p className="gt-q small">{res.t.question}</p>
+                    <dl className="gt-dl">
+                        <dt>Task</dt><dd>{res.t.id}</dd>
+                        <dt>Stated answer</dt><dd>{fmtAnswer(res.t, res.t.answer)}</dd>
+                        <dt>Read from drawing</dt><dd>{fmtAnswer(res.t, res.v.recovered)}</dd>
+                        <dt>Data error</dt><dd>{res.t.chart === 'scatter' ? `${res.v.err} points off` : res.v.err.toFixed(3)}</dd>
+                    </dl>
+                </div>
+            </div>
+        </>)}
+    </section>;
+}
+
 function Factory({ onPractice }: { onPractice: (t: Task) => void }) {
     const [count, setCount] = useState(60);
     const [chart, setChart] = useState<ChartType | 'any'>('any');
@@ -353,6 +416,7 @@ function Factory({ onPractice }: { onPractice: (t: Task) => void }) {
     };
     return <div className="gt-page">
         <Custom onPractice={onPractice} />
+        <VerifyAny />
         <section className="gt-card">
             <h2>Dataset factory</h2>
             <p>Generate a verified task set in one click. Every task is drawn, read back from the drawing, and kept only if both answers agree.</p>
@@ -387,9 +451,11 @@ function Bench() {
     const [res, setRes] = useState<any>(null);
     const [busy, setBusy] = useState(false);
     const [imp, setImp] = useState<any>(() => { try { return JSON.parse(localStorage.getItem('kestrel-import') || 'null'); } catch { return null; } });
+    const [impB, setImpB] = useState<any>(() => { try { return JSON.parse(localStorage.getItem('kestrel-import-b') || 'null'); } catch { return null; } });
     const [impErr, setImpErr] = useState('');
     const fileRef = useRef<HTMLInputElement>(null);
-    const onImport = (f: File) => {
+    const fileRefB = useRef<HTMLInputElement>(null);
+    const onImport = (f: File, which: 'a' | 'b') => {
         const rd = new FileReader();
         rd.onload = () => {
             try {
@@ -397,13 +463,15 @@ function Bench() {
                 const s = j.summary ?? j;
                 if (!s || typeof s.overall_pct !== 'number' || !s.model) throw new Error('bad');
                 const rec = { model: String(s.model), tasks: Number(s.tasks) || 0, overall: s.overall_pct / 100, byChart: s.by_chart ?? {}, byDiff: s.by_difficulty ?? {}, seconds: typeof s.seconds === 'number' ? s.seconds : null };
-                setImp(rec); setImpErr('');
-                try { localStorage.setItem('kestrel-import', JSON.stringify(rec)); } catch { /* private mode */ }
+                if (which === 'a') { setImp(rec); try { localStorage.setItem('kestrel-import', JSON.stringify(rec)); } catch { /* private mode */ } }
+                else { setImpB(rec); try { localStorage.setItem('kestrel-import-b', JSON.stringify(rec)); } catch { /* private mode */ } }
+                setImpErr('');
             } catch { setImpErr('That file is not a Kestrel results.json (need the file the runner writes into the pack folder).'); }
         };
         rd.readAsText(f);
     };
     const clearImp = () => { setImp(null); try { localStorage.removeItem('kestrel-import'); } catch { /* private mode */ } };
+    const clearImpB = () => { setImpB(null); try { localStorage.removeItem('kestrel-import-b'); } catch { /* private mode */ } };
     const impRow = imp ? { name: `${imp.model} (imported)`, all: imp.overall, d: [1, 2, 3].map((k) => { const x = imp.byDiff[String(k)]; return typeof x === 'number' ? x / 100 : 0; }) } : null;
     const run = () => {
         setBusy(true);
@@ -428,7 +496,7 @@ function Bench() {
     };
     const resMd = () => {
         if (!res) return;
-        const lines = ['# Kestrel benchmark report', '', `In-browser run: ${res.ok} of ${res.n} generated tasks passed the drawing check. Solvers marked sim- are noise models of imperfect reading, not real AI models.`, '', '| Solver | Overall | Easy | Medium | Hard |', '| --- | --- | --- | --- | --- |', ...res.rows.map((r: any) => `| ${r.name} | ${pct(r.all)} | ${r.byDiff.map(pct).join(' | ')} |`), '', 'Generated by Kestrel v3.2 (Innodata AI Hackathon 2026).'];
+        const lines = ['# Kestrel benchmark report', '', `In-browser run: ${res.ok} of ${res.n} generated tasks passed the drawing check. Solvers marked sim- are noise models of imperfect reading, not real AI models.`, '', '| Solver | Overall | Easy | Medium | Hard |', '| --- | --- | --- | --- | --- |', ...res.rows.map((r: any) => `| ${r.name} | ${pct(r.all)} | ${r.byDiff.map(pct).join(' | ')} |`), '', 'Generated by Kestrel v3.3 (Innodata AI Hackathon 2026).'];
         downloadText('kestrel-benchmark-report.md', lines.join('\n'), 'text/markdown');
     };
     const resCsv = () => {
@@ -460,14 +528,26 @@ function Bench() {
             <p>Download an eval pack and the runner script from the Factory tab, point the runner at any OpenAI-compatible vision endpoint, then drop the <code>results.json</code> it writes here. Your model joins the benchmark tables above next to the simulated profiles.</p>
             <div className="gt-row btns">
                 <button type="button" className="gt-btn alt" onClick={() => fileRef.current?.click()}>{imp ? 'Import a different results.json' : 'Import results.json'}</button>
+                {imp && !impB && <button type="button" className="gt-btn alt" onClick={() => fileRefB.current?.click()}>Import a second results.json to compare</button>}
                 {imp && <button type="button" className="gt-link" onClick={clearImp}>Clear import</button>}
-                <input ref={fileRef} type="file" accept="application/json,.json" style={{ display: 'none' }} onChange={(e) => { const f = e.target.files?.[0]; if (f) onImport(f); e.target.value = ''; }} />
+                <input ref={fileRef} type="file" accept="application/json,.json" style={{ display: 'none' }} onChange={(e) => { const f = e.target.files?.[0]; if (f) onImport(f, 'a'); e.target.value = ''; }} />
+                <input ref={fileRefB} type="file" accept="application/json,.json" style={{ display: 'none' }} onChange={(e) => { const f = e.target.files?.[0]; if (f) onImport(f, 'b'); e.target.value = ''; }} />
             </div>
             {impErr && <div className="gt-banner no">{impErr}</div>}
             {imp && <>
                 <div className="gt-banner ok">{imp.model}: {pct(imp.overall)} overall on {imp.tasks} tasks{imp.seconds !== null ? `, scored in ${imp.seconds}s` : ''}</div>
                 <div className="gt-bars">{Object.entries(imp.byChart).map(([c, x]) => <div key={c}><span>{(CHART_LABEL as any)[c] ?? c}</span><i><u style={{ width: `${x as number}%` }} /></i><b>{x as number}%</b></div>)}</div>
             </>}
+            {imp && impB && (() => {
+                const rows: { label: string; a: number | null; b: number | null }[] = [{ label: 'Overall', a: imp.overall * 100, b: impB.overall * 100 }];
+                CHARTS.forEach((c) => rows.push({ label: CHART_LABEL[c], a: typeof imp.byChart[c] === 'number' ? imp.byChart[c] : null, b: typeof impB.byChart[c] === 'number' ? impB.byChart[c] : null }));
+                [1, 2, 3].forEach((k) => rows.push({ label: ['Easy', 'Medium', 'Hard'][k - 1], a: typeof imp.byDiff[String(k)] === 'number' ? imp.byDiff[String(k)] : null, b: typeof impB.byDiff[String(k)] === 'number' ? impB.byDiff[String(k)] : null }));
+                return <>
+                    <h3 className="gt-sub">Model comparison <button type="button" className="gt-link" onClick={clearImpB}>clear second model</button></h3>
+                    <div className="gt-scroll"><table className="gt-table wide"><thead><tr><th></th><th>{imp.model}</th><th>{impB.model}</th><th>Difference</th></tr></thead>
+                        <tbody>{rows.map((r) => { const d = r.a !== null && r.b !== null ? r.a - r.b : null; return <tr key={r.label}><td>{r.label}</td><td>{r.a === null ? '-' : `${r.a.toFixed(1)}%`}</td><td>{r.b === null ? '-' : `${r.b.toFixed(1)}%`}</td><td>{d === null ? '-' : `${d > 0 ? '+' : ''}${d.toFixed(1)} pp`}</td></tr>; })}</tbody></table></div>
+                </>;
+            })()}
         </section>
         <section className="gt-card">
             <h2>Reference run, Python package</h2>
@@ -564,7 +644,7 @@ function About() {
         <h3>Pipeline</h3>
         <ol><li>Sample a dataset with margins big enough that the answer is never a near tie.</li><li>Pick a question that fits the chart and compute its answer from the data.</li><li>Draw the chart with a fixed layout, so data maps to pixels exactly.</li><li>Read the drawing back, rebuild the data, answer again. Keep the task only if both answers agree.</li><li>Drop duplicates, then score solvers by chart type, skill and difficulty.</li></ol>
         <h3>Features</h3>
-        <ul><li><b>Studio</b> - solve generated tasks live, with per-chart accuracy, streaks, timing, shareable task links, all-time stats, a 60-second sprint mode and duels against simulated solver profiles.</li><li><b>Factory</b> - batch-generate verified datasets and export JSONL, CSV, a zip of chart PNGs, or an eval pack (images plus a prompts JSONL) ready for benchmarking a vision model. Or build a custom task from your own numbers and let the read-back check verify it.</li><li><b>Benchmark</b> - score solver profiles by difficulty, chart type and skill, in the browser or via the Python package, export the run as CSV or a Markdown report, and import a real model's results.json to see it ranked next to the profiles.</li><li><b>Eval runner</b> - a one-file Python script from the Factory tab scores any OpenAI-compatible vision endpoint against an eval pack and writes results.json.</li><li><b>Stats</b> - your answer history stays in the browser: accuracy by chart, difficulty and skill, recent tasks, CSV export.</li><li><b>Reproducible</b> - same seed, same question, answer and PNG bytes, every time.</li></ul>
+        <ul><li><b>Studio</b> - solve generated tasks live, with per-chart accuracy, streaks, timing, shareable task links, all-time stats, a 60-second sprint mode, duels against simulated solver profiles and a training mode that targets your weakest skill.</li><li><b>Factory</b> - batch-generate verified datasets and export JSONL, CSV, a zip of chart PNGs, or an eval pack (images plus a prompts JSONL) ready for benchmarking a vision model. Build a custom task from your own numbers, or re-verify any exported JSONL row independently.</li><li><b>Benchmark</b> - score solver profiles by difficulty, chart type and skill, in the browser or via the Python package, export the run as CSV or a Markdown report, and import one or two real models' results.json files to rank or compare them next to the profiles.</li><li><b>Eval runner</b> - a one-file Python script from the Factory tab scores any OpenAI-compatible vision endpoint against an eval pack and writes results.json.</li><li><b>Stats</b> - your answer history stays in the browser: accuracy by chart, difficulty and skill, recent tasks, CSV export.</li><li><b>Reproducible</b> - same seed, same question, answer and PNG bytes, every time.</li></ul>
         <h3>Evidence</h3>
         <ul><li>{PY.n} of {PY.n} tasks pass the pixel round trip; {PY.mut.caught_by_verifier} of {PY.mut.answer_changing_mutations} deliberately altered pictures were rejected.</li><li>Same seed, same question, answer and PNG bytes ({PY.rep.identical_png_bytes} of {PY.rep.n}).</li><li>{PY.div.unique_datasets} unique datasets, near-duplicate rate {pct(PY.dup)}.</li></ul>
         <h3>Built to extend</h3>
@@ -581,7 +661,7 @@ function App() {
             <nav aria-label="Sections">{tabs.map(([k, l]) => <button key={k} type="button" aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)}>{l}</button>)}</nav>
         </header>
         <main key={tab} className="gt-fade">{tab === 'studio' ? <Studio /> : tab === 'factory' ? <Factory onPractice={(t) => { try { localStorage.setItem('kestrel-custom', JSON.stringify(t)); } catch { /* private mode */ } setTab('studio'); }} /> : tab === 'bench' ? <Bench /> : tab === 'data' ? <Data /> : tab === 'stats' ? <Stats /> : <About />}</main>
-        <footer className="gt-foot">Kestrel v3.2 &middot; Innodata AI Hackathon 2026 &middot; Runs entirely in your browser</footer>
+        <footer className="gt-foot">Kestrel v3.3 &middot; Innodata AI Hackathon 2026 &middot; Runs entirely in your browser</footer>
     </div>;
 }
 
