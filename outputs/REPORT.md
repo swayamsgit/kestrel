@@ -58,3 +58,6 @@ Rated Elo play, calibration scoring, reproducible exams with certificate, and mi
 
 ## Big update 4: Proof
 Verification certificates (SHA-256), a certificate checker that rebuilds the task from its seed, and worked solutions. 600/600 certificates valid, 1800/1800 tampered certificates rejected. Browser-tested with no console errors.
+
+## Big update 5: Insights
+Skill radar, chart accuracy, Wilson-ranked weakest skill, speed-accuracy read and rolling trend. Arena answers now also feed the history. Engine tested on 400 random histories and exact radar areas.

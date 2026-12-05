@@ -139,3 +139,7 @@ Rated play (Elo, difficulty adapts), calibration (confidence before answering, B
 ## Proof
 
 Every task can issue a verification certificate: a SHA-256 hash over the task id, template, answer, the answer recovered from the drawn chart, and the read error. The checker rebuilds the task from its seed and re-runs the read-back, so a certificate passes only if the hash, the seed, the answer and the read-back all agree. A worked solution lists the values read from the drawing and the recovered answer. Bulk test `tests/proof-bulk.ts`: 600 certificates all valid, 1800 tampered copies (answer, seed, verified flag) all rejected.
+
+## Insights
+
+A skill radar, accuracy by chart, weakest skill and chart ranked by the Wilson lower bound (so 1 of 1 does not outrank 18 of 20), a speed and accuracy read (median time on hits and misses), and a rolling accuracy trend. Studio and Arena answers both feed it. Everything stays in the browser. With fewer than 5 answers it offers a clearly labelled sample preview. Tests in `tests/insights-bulk.ts` (400 random histories plus exact radar polygon areas).

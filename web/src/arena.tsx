@@ -3,6 +3,7 @@ import { ChartView, optionsFor } from './chart';
 import { CHARTS_ALL, CHART_LABEL, draw, fmtAnswer, isCorrect, verify, type ChartType, type Task } from './gen';
 import { addMistake, BASE_D, calibration, calibrationVerdict, CONFS, eloUpdate, EXAM_SIZE, examCode, examTasks, gradeFor, nextDue, pickDiff, reviewAnswer, rkey, safeTask, simScores, tierName, type RItem } from './arenacore';
 import { downloadBlob } from './xport';
+import { logHist } from './insights';
 
 type Mode = 'rated' | 'calib' | 'exam' | 'review';
 const MODES: [Mode, string][] = [['rated', 'Rated'], ['calib', 'Calibrate'], ['exam', 'Exam'], ['review', 'Review']];
@@ -23,7 +24,7 @@ function TaskCard({ task, onDone, locked, hideResult }: { task: Task; onDone: (o
     useEffect(() => { setPicked(null); setNum(''); setDone(null); t0.current = Date.now(); }, [task.id, task.seed]);
     const numeric = task.atype === 'number' || task.atype === 'count';
     const opts = numeric ? [] : optionsFor(task);
-    const submit = (g: string) => { if (done !== null || locked || g === '') return; const ok = isCorrect(task, g); setDone(ok); onDone(ok, (Date.now() - t0.current) / 1000); };
+    const submit = (g: string) => { if (done !== null || locked || g === '') return; const ok = isCorrect(task, g); setDone(ok); if (task.seed >= 0) logHist(task, ok, (Date.now() - t0.current) / 1000); onDone(ok, (Date.now() - t0.current) / 1000); };
     useEffect(() => {
         const h = (e: KeyboardEvent) => { const tg = e.target as HTMLElement; if (tg && ['INPUT', 'SELECT', 'TEXTAREA'].includes(tg.tagName)) return; const k = Number(e.key); if (k >= 1 && k <= opts.length && done === null && !locked) { setPicked(opts[k - 1]); submit(opts[k - 1]); } };
         window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h);
