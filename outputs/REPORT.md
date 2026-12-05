@@ -61,3 +61,6 @@ Verification certificates (SHA-256), a certificate checker that rebuilds the tas
 
 ## Big update 5: Insights
 Skill radar, chart accuracy, Wilson-ranked weakest skill, speed-accuracy read and rolling trend. Arena answers now also feed the history. Engine tested on 400 random histories and exact radar areas.
+
+## Big update 6: Audit
+Dataset audit tab: read-back re-verification, duplicate detection, template entropy, blind-guess baseline, one-click dedupe, JSONL and report export. The audit found two yes/no templates with 85%+ answer skew; both generators were rebalanced (worst blind guess now 58%). All earlier bulk suites re-run clean (10800/10800 verified, 16800/16800 3D, 600 certificates).

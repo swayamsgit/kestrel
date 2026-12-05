@@ -232,9 +232,9 @@ export const TEMPLATES: Tpl[] = [
       build: (r, d) => ({ c: r.pick(d.categories) }), text: (_d, p) => `What percentage of the pie is ${p.c}?`,
       answer: (d, p) => { const v = d.series[first(d)]; return (100 * v[ci(d, p.c)]) / v.reduce((a, b) => a + b, 0); }, tol: () => 3 },
     { id: 'pie_half', charts: ['pie'], skill: 'arithmetic', atype: 'boolean',
-      build: (r, d) => { const [a, b] = r.shuffle(d.categories); const v = d.series[first(d)]; const t = v.reduce((x, y) => x + y, 0); return Math.abs((v[ci(d, a)] + v[ci(d, b)]) / t - 0.5) < 0.07 ? null : { a, b }; },
-      text: (_d, p) => `Do ${p.a} and ${p.b} together make up more than half of the pie?`,
-      answer: (d, p) => { const v = d.series[first(d)]; return v[ci(d, p.a)] + v[ci(d, p.b)] > 0.5 * v.reduce((x, y) => x + y, 0); } },
+      build: (r, d) => { const want = r.int(0, 1) === 1; const v = d.series[first(d)]; const t = v.reduce((x, y) => x + y, 0); for (let k = 0; k < 60; k++) { const [a, b] = r.shuffle(d.categories); const s = (v[ci(d, a)] + v[ci(d, b)]) / t; const ths = r.shuffle([0.25, 1 / 3, 0.5, 0.6]).filter((th) => Math.abs(s - th) >= 0.06 && (s > th) === want); if (ths.length) return { a, b, th: ths[0] }; } return null; },
+      text: (_d, p) => `Do ${p.a} and ${p.b} together make up more than ${p.th === 0.25 ? 'a quarter' : p.th === 0.6 ? '60%' : p.th === 0.5 ? 'half' : 'a third'} of the pie?`,
+      answer: (d, p) => { const v = d.series[first(d)]; return v[ci(d, p.a)] + v[ci(d, p.b)] > p.th * v.reduce((x, y) => x + y, 0); } },
     { id: 'correlation', charts: ['scatter'], skill: 'trend', atype: 'choice', options: ['positive', 'negative', 'none'],
       build: (_r, d) => { const c = Math.abs(corr(d.points)); return d.mode === 'clusters' || (c > 0.25 && c < 0.55) ? null : {}; },
       text: () => 'Is the relationship between the two variables positive, negative or is there no clear relationship?',
@@ -253,7 +253,7 @@ const sortedDesc = (v: number[]) => v.slice().sort((a, b) => b - a);
 const pairOf = (r: R, d: Data) => { const [a, b] = r.shuffle(d.categories); return [a, b]; };
 export const EXPERT: Tpl[] = [
     { id: 'x_ratio_twice', charts: ['bar', 'hbar'], skill: 'ratio', atype: 'boolean',
-      build: (r, d) => { const [a, b] = pairOf(r, d); const v = d.series[first(d)]; const q = v[ci(d, a)] / v[ci(d, b)]; return Math.abs(q - 2) < 0.35 || q < 0.3 || q > 6 ? null : { a, b }; },
+      build: (r, d) => { const want = r.int(0, 1) === 1; const v = d.series[first(d)]; for (let k = 0; k < 40; k++) { const [a, b] = pairOf(r, d); const q = v[ci(d, a)] / v[ci(d, b)]; if (!(Math.abs(q - 2) < 0.35 || q < 0.3 || q > 6) && (q > 2) === want) return { a, b }; } return null; },
       text: (_d, p) => `Is ${p.a} more than twice as large as ${p.b}?`, answer: (d, p) => d.series[first(d)][ci(d, p.a)] > 2 * d.series[first(d)][ci(d, p.b)] },
     { id: 'x_ratio_times', charts: ['bar', 'hbar'], skill: 'ratio', atype: 'number',
       build: (r, d) => { const [a, b] = pairOf(r, d); const v = d.series[first(d)]; const q = v[ci(d, a)] / v[ci(d, b)]; return q < 1.3 || q > 6 ? null : { a, b }; },

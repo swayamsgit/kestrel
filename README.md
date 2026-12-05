@@ -143,3 +143,9 @@ Every task can issue a verification certificate: a SHA-256 hash over the task id
 ## Insights
 
 A skill radar, accuracy by chart, weakest skill and chart ranked by the Wilson lower bound (so 1 of 1 does not outrank 18 of 20), a speed and accuracy read (median time on hits and misses), and a rolling accuracy trend. Studio and Arena answers both feed it. Everything stays in the browser. With fewer than 5 answers it offers a clearly labelled sample preview. Tests in `tests/insights-bulk.ts` (400 random histories plus exact radar polygon areas).
+
+## Audit
+
+Generates 200 to 2000 tasks and audits them the way a benchmark reviewer would: every task re-verified by read-back, exact and near duplicates (same chart, template, wording and answer), template mix entropy, and a blind-guess baseline per yes/no or choice template, flagged only when the lower Wilson bound of the majority share is above 60%. One click removes near duplicates; JSONL and an audit report download.
+
+The first audit run found a real skew: the pie "more than half" and bar "more than twice" yes/no templates answered the same way 86% and 85% of the time, so a blind guess scored well. Both generators now pick the target answer first, and the pie question varies its threshold (a quarter, a third, half, 60%). After the fix the worst blind-guess share over 1500 tasks is 58% and every task still verifies (1500/1500).
