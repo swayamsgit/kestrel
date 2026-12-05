@@ -72,3 +72,7 @@ Difficulty 4 (Expert) adds multi-step and ratio questions, cross-series comparis
 ## Code section
 
 The Code tab gives a verified chart task and an in-browser JavaScript editor. Your code receives `data` (categories, series, points) and returns the answer. It runs in a Web Worker with network objects removed and a 2 second limit, and is checked against the verified ground truth. Three progressive hints, a reveal option and a solved counter are included. No backend.
+
+## Quiz mode
+
+The Quiz tab runs a themed set of 5, 10 or 15 questions (All charts, Bars, Lines, Pie, Scatter, Real world). 30 seconds per question, speed and streak bonuses, difficulty ramp from easy to expert, a result card with grade and per-skill breakdown, and a share link that reproduces the exact same questions. 10800 generated quiz questions across all themes and lengths were verified against the drawing.
