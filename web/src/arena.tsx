@@ -14,7 +14,7 @@ const mkInfo = (t: Task) => ({ seed: t.seed, chart: t.chart, diff: t.diff as num
 export function logMistake(t: Task) { if (t.seed < 0) return; const tick = ld('kestrel-rtick', 0); sv('kestrel-review', addMistake(ld<RItem[]>('kestrel-review', []), mkInfo(t), tick)); }
 
 // One task: chart, question, answer controls. Calls onDone once with the result.
-function TaskCard({ task, onDone, locked, hideResult }: { task: Task; onDone: (ok: boolean, secs: number) => void; locked?: boolean; hideResult?: boolean }) {
+export function TaskCard({ task, onDone, locked, hideResult }: { task: Task; onDone: (ok: boolean, secs: number) => void; locked?: boolean; hideResult?: boolean }) {
     const [picked, setPicked] = useState<string | null>(null);
     const [num, setNum] = useState('');
     const [done, setDone] = useState<null | boolean>(null);

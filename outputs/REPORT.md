@@ -73,3 +73,6 @@ Manifest, icons, service worker and an install chip. Verified in a browser: work
 
 ## Big update 9: Failure Atlas
 Accuracy heatmap over any two of chart/skill/difficulty, Wilson-ranked weakest cells with per-cell detail, CSV export, and import of a real eval runner's results.json (shape-checked, persisted). Simulated profiles remain clearly labelled. Engine tests 0 failures; browser pass clean.
+
+## Big update 10: Course
+25-lesson guided curriculum with mastery thresholds, level unlocks and a hashed completion certificate that re-verifies every task from its seed. 750 lesson tasks verified and deterministic; 8/8 tampered certificates and all junk inputs rejected. Browser-tested end to end. All earlier regression suites re-run clean.
