@@ -70,3 +70,6 @@ Paired solver comparison with bootstrap intervals, exact McNemar tests, hashed r
 
 ## Big update 8: Offline and install
 Manifest, icons, service worker and an install chip. Verified in a browser: worker registers, the app reloads while offline and the Arena tab still works. The nav was tightened to a single row at 1280px.
+
+## Big update 9: Failure Atlas
+Accuracy heatmap over any two of chart/skill/difficulty, Wilson-ranked weakest cells with per-cell detail, CSV export, and import of a real eval runner's results.json (shape-checked, persisted). Simulated profiles remain clearly labelled. Engine tests 0 failures; browser pass clean.
