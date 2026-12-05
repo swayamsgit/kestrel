@@ -12,7 +12,7 @@ export type Data = { categories: string[]; series: Record<string, number[]>; uni
 export type Style = { labels: boolean; grid: boolean; truncate: boolean; palette: number };
 export type AnswerType = 'category' | 'number' | 'boolean' | 'count' | 'choice';
 export type Task = {
-    id: string; seed: number; chart: ChartType; diff: 1 | 2 | 3; template: string; skill: string; question: string;
+    id: string; seed: number; chart: ChartType; diff: 1 | 2 | 3 | 4 | 4; template: string; skill: string; question: string;
     answer: string | number | boolean; atype: AnswerType; tol: number; params: any; data: Data; style: Style; title: string; options: string[]; src?: string;
 };
 
@@ -54,12 +54,13 @@ const DIFF = {
     1: { ncat: [4, 5], nser: 1, labels: true, grid: false, truncate: false, gap: 0.12 },
     2: { ncat: [6, 7], nser: 2, labels: false, grid: true, truncate: false, gap: 0.08 },
     3: { ncat: [8, 9], nser: 3, labels: false, grid: true, truncate: true, gap: 0.05 },
+    4: { ncat: [8, 9], nser: 3, labels: false, grid: true, truncate: true, gap: 0.04 },
 } as const;
 
 const niceCeil = (v: number) => { const mag = 10 ** Math.floor(Math.log10(Math.max(v, 1))); for (const m of [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) if (m * mag >= v) return m * mag; return 10 * mag; };
 
 // ---------------------------------------------------------------- data
-function genReal(r: R, chart: ChartType, diff: 1 | 2 | 3): { data: Data; title: string; src: string } {
+function genReal(r: R, chart: ChartType, diff: 1 | 2 | 3 | 4): { data: Data; title: string; src: string } {
     const d = DIFF[diff];
     const codes = chart === 'pie' ? ['SP.POP.TOTL'] : Object.keys(REAL);
     const code = r.pick(codes), ind = REAL[code];
@@ -85,7 +86,7 @@ function genReal(r: R, chart: ChartType, diff: 1 | 2 | 3): { data: Data; title: 
     return mk(cats, { [ind.title]: cats.map((c) => ind.values[c][ny - 1]) }, `${ind.title} by country, ${ind.years[ny - 1]}`);
 }
 
-function genData(r: R, chart: ChartType, diff: 1 | 2 | 3, real = false): { data: Data; title: string; src?: string } {
+function genData(r: R, chart: ChartType, diff: 1 | 2 | 3 | 4, real = false): { data: Data; title: string; src?: string } {
     if (real && chart !== 'scatter' && chart !== 'stacked_bar') return genReal(r, chart, diff);
     const d = DIFF[diff];
     if (chart === 'scatter') return genScatter(r, diff);
@@ -113,7 +114,7 @@ function genData(r: R, chart: ChartType, diff: 1 | 2 | 3, real = false): { data:
     return { data: { categories: cats, series, unit, points: [], xl: '', yl: '', mode: '' }, title };
 }
 
-function genScatter(r: R, diff: 1 | 2 | 3) {
+function genScatter(r: R, diff: 1 | 2 | 3 | 4) {
     const [title, xl, yl] = r.pick(SCAT);
     const n = { 1: 18, 2: 28, 3: 40 }[diff];
     const mode = r.pick(['pos', 'neg', 'none', 'clusters']);
@@ -238,14 +239,55 @@ export const TEMPLATES: Tpl[] = [
       build: (_r, d) => (d.mode === 'clusters' ? {} : null), text: () => 'How many separate clusters of points are there?', answer: (d) => components(d.points, 14) },
 ];
 
+
+// Expert tier: multi-step reasoning, ratios, comparisons across series, trends and estimates without labels.
+const sum = (v: number[]) => v.reduce((a, b) => a + b, 0);
+const sortedDesc = (v: number[]) => v.slice().sort((a, b) => b - a);
+const pairOf = (r: R, d: Data) => { const [a, b] = r.shuffle(d.categories); return [a, b]; };
+export const EXPERT: Tpl[] = [
+    { id: 'x_ratio_twice', charts: ['bar', 'hbar'], skill: 'ratio', atype: 'boolean',
+      build: (r, d) => { const [a, b] = pairOf(r, d); const v = d.series[first(d)]; const q = v[ci(d, a)] / v[ci(d, b)]; return Math.abs(q - 2) < 0.35 || q < 0.3 || q > 6 ? null : { a, b }; },
+      text: (_d, p) => `Is ${p.a} more than twice as large as ${p.b}?`, answer: (d, p) => d.series[first(d)][ci(d, p.a)] > 2 * d.series[first(d)][ci(d, p.b)] },
+    { id: 'x_ratio_times', charts: ['bar', 'hbar'], skill: 'ratio', atype: 'number',
+      build: (r, d) => { const [a, b] = pairOf(r, d); const v = d.series[first(d)]; const q = v[ci(d, a)] / v[ci(d, b)]; return q < 1.3 || q > 6 ? null : { a, b }; },
+      text: (_d, p) => `${p.a} is about how many times ${p.b}? (one decimal)`, answer: (d, p) => d.series[first(d)][ci(d, p.a)] / d.series[first(d)][ci(d, p.b)], tol: () => 0.3 },
+    { id: 'x_top2_sum', charts: ['bar', 'hbar'], skill: 'multi_step', atype: 'number',
+      build: (_r, d) => { const s = sortedDesc(d.series[first(d)]); return s[1] - s[2] < 0.06 * span(d) ? null : {}; },
+      text: (d) => `What is the combined value of the two highest categories? (${d.unit})`, answer: (d) => { const s = sortedDesc(d.series[first(d)]); return s[0] + s[1]; }, tol: (d) => 0.1 * maxS(d) },
+    { id: 'x_above_mean', charts: ['bar', 'hbar'], skill: 'multi_step', atype: 'count',
+      build: (_r, d) => { const v = d.series[first(d)], m = sum(v) / v.length; return v.some((x) => Math.abs(x - m) < 0.07 * span(d)) ? null : {}; },
+      text: () => 'How many categories are above the average of all categories?', answer: (d) => { const v = d.series[first(d)], m = sum(v) / v.length; return v.filter((x) => x > m).length; } },
+    { id: 'x_widest_gap', charts: ['grouped_bar'], skill: 'cross_series', atype: 'category',
+      build: (_r, d) => { const n = Object.keys(d.series); const gp = d.categories.map((_c, i) => Math.abs(d.series[n[0]][i] - d.series[n[1]][i])); const s = sortedDesc(gp); return s[0] - s[1] < 0.07 * span(d) ? null : { a: n[0], b: n[1] }; },
+      text: (_d, p) => `In which category is the gap between ${p.a} and ${p.b} the widest?`, answer: (d, p) => d.categories[argmax(d.categories.map((_c, i) => Math.abs(d.series[p.a][i] - d.series[p.b][i])))] },
+    { id: 'x_series_total', charts: ['grouped_bar', 'stacked_bar', 'line'], skill: 'cross_series', atype: 'category',
+      build: (_r, d) => { const t = Object.values(d.series).map(sum); const s = sortedDesc(t); return s[0] - s[1] < 0.07 * sum(t) / t.length ? null : {}; },
+      text: () => 'Which series has the highest total across all categories?', answer: (d) => { const n = Object.keys(d.series); return n[argmax(n.map((s) => sum(d.series[s])))]; } },
+    { id: 'x_stack_share', charts: ['stacked_bar'], skill: 'ratio', atype: 'number',
+      build: (r, d) => ({ c: r.pick(d.categories), s: r.pick(Object.keys(d.series)) }),
+      text: (_d, p) => `What percentage of ${p.c}'s total comes from series ${p.s}?`, answer: (d, p) => (100 * d.series[p.s][ci(d, p.c)]) / Object.values(d.series).reduce((a, v) => a + v[ci(d, p.c)], 0), tol: () => 5 },
+    { id: 'x_growth_pct', charts: ['line'], skill: 'trend', atype: 'number',
+      build: (r, d) => { const s = r.pick(Object.keys(d.series)); const v = d.series[s]; return v[0] < 0.2 * maxS(d) || Math.abs(v[v.length - 1] - v[0]) < 0.12 * v[0] ? null : { s }; },
+      text: (d, p) => `By roughly what percentage did ${p.s} change from the first point to the last? (negative if it fell)`, answer: (d, p) => { const v = d.series[p.s]; return (100 * (v[v.length - 1] - v[0])) / v[0]; }, tol: () => 8 },
+    { id: 'x_line_gap', charts: ['line'], skill: 'cross_series', atype: 'category',
+      build: (_r, d) => { const n = Object.keys(d.series); const gp = d.categories.map((_c, i) => Math.abs(d.series[n[0]][i] - d.series[n[1]][i])); const s = sortedDesc(gp); return s[0] - s[1] < 0.07 * span(d) ? null : { a: n[0], b: n[1] }; },
+      text: (_d, p) => `At which point are ${p.a} and ${p.b} furthest apart?`, answer: (d, p) => d.categories[argmax(d.categories.map((_c, i) => Math.abs(d.series[p.a][i] - d.series[p.b][i])))] },
+    { id: 'x_pie_top2', charts: ['pie'], skill: 'multi_step', atype: 'number',
+      build: (_r, d) => { const s = sortedDesc(d.series[first(d)]); return s[1] - s[2] < 0.04 * sum(s) ? null : {}; },
+      text: () => 'What share of the pie do the two largest slices make together? (%)', answer: (d) => { const v = d.series[first(d)]; const s = sortedDesc(v); return (100 * (s[0] + s[1])) / sum(v); }, tol: () => 4 },
+    { id: 'x_pie_ratio', charts: ['pie'], skill: 'ratio', atype: 'number',
+      build: (r, d) => { const [a, b] = pairOf(r, d); const v = d.series[first(d)]; const q = v[ci(d, a)] / v[ci(d, b)]; return q < 1.4 || q > 6 ? null : { a, b }; },
+      text: (_d, p) => `${p.a} is about how many times the size of ${p.b}? (one decimal)`, answer: (d, p) => d.series[first(d)][ci(d, p.a)] / d.series[first(d)][ci(d, p.b)], tol: () => 0.35 },
+];
+
 export function makeTask(seed: number, chart?: ChartType, diff?: 1 | 2 | 3, real = false): Task {
     const r = rng(seed);
     const c = chart ?? r.pick(CHARTS);
-    const df = (diff ?? r.pick([1, 2, 3])) as 1 | 2 | 3;
+    const df = (diff ?? r.pick([1, 2, 3])) as 1 | 2 | 3 | 4;
     const cfg = DIFF[df];
     for (let attempt = 0; attempt < 400; attempt++) {
         const { data, title, src } = genData(r, c, df, real);
-        for (const t of r.shuffle(TEMPLATES.filter((x) => x.charts.includes(c)))) {
+        for (const t of r.shuffle((df === 4 ? EXPERT : TEMPLATES).filter((x) => x.charts.includes(c)))) {
             const p = t.build(r, data, cfg.gap, c);
             if (p === null) continue;
             const style: Style = { labels: cfg.labels, grid: cfg.grid, truncate: cfg.truncate && c !== 'pie' && c !== 'scatter' && c !== 'stacked_bar', palette: r.int(0, 2) };
@@ -265,7 +307,7 @@ export function isCorrect(t: Task, pred: any): boolean {
     if (t.atype === 'boolean') return (typeof pred === 'string' ? ['yes', 'true'].includes(pred.trim().toLowerCase()) : !!pred) === !!t.answer;
     return String(pred).trim().toLowerCase() === String(t.answer).trim().toLowerCase();
 }
-export const answerFrom = (t: Task, d: Data) => TEMPLATES.find((x) => x.id === t.template)!.answer(d, t.params);
+export const answerFrom = (t: Task, d: Data) => [...TEMPLATES, ...EXPERT].find((x) => x.id === t.template)!.answer(d, t.params);
 
 // ---------------------------------------------------------------- drawing (a list of shapes) + calibration
 export const VW = 640, VH = 400, PL = 64, PR = 614, PT = 80, PB = 320;
@@ -385,7 +427,7 @@ export function randomPrior(t: Task, r: R) {
     if (t.atype === 'boolean') return r.next() < 0.5;
     if (t.atype === 'choice') return r.pick(t.options);
     if (t.atype === 'count') return r.int(1, 6);
-    if (t.atype === 'category') return t.template === 'biggest_jump' ? `${d.categories[0]}-${d.categories[1]}` : t.template === 'best_series' ? r.pick(Object.keys(d.series)) : r.pick(d.categories);
+    if (t.atype === 'category') return t.template === 'biggest_jump' ? `${d.categories[0]}-${d.categories[1]}` : (t.template === 'best_series' || t.template === 'x_series_total') ? r.pick(Object.keys(d.series)) : r.pick(d.categories);
     const a = allv(d); return r.uni(Math.min(...a), Math.max(...a));
 }
 

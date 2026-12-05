@@ -64,3 +64,7 @@ Studio and Factory can draw tasks from real public data instead of the synthetic
 - Fetched from api.worldbank.org on 2026-12-05 (database last updated 2026-11-11), bundled in `web/src/realdata.ts` so the app runs offline. Values are the published figures, only rescaled (millions, US$ thousands) and rounded. Nothing is estimated or invented.
 - Bar, horizontal bar, grouped bar, line and pie draw from it; scatter and stacked bar stay synthetic (no meaningful real equivalent). Every real task is drawn and read back like any other: 1,000 real tasks across those five chart types verified 1,000 of 1,000 in testing.
 - Exported JSONL rows from real tasks carry a `source` field. The Python package does not include the real datasets.
+
+## Expert tier
+
+Difficulty 4 (Expert) adds multi-step and ratio questions, cross-series comparisons, percentage change and estimates without labels. All 3300 Expert tasks in the bulk check (synthetic and real) round-trip through the drawing.

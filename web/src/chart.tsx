@@ -6,7 +6,7 @@ export function optionsFor(t: Task): string[] {
     if (t.atype === 'boolean') return ['Yes', 'No'];
     if (t.atype === 'choice') return t.options;
     if (t.atype !== 'category') return [];
-    if (t.template === 'best_series') return Object.keys(d.series);
+    if (t.template === 'best_series' || t.template === 'x_series_total') return Object.keys(d.series);
     if (t.template === 'biggest_jump') return d.categories.slice(1).map((c, i) => `${d.categories[i]}-${c}`);
     return d.categories;
 }

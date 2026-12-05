@@ -46,12 +46,12 @@ function Logo() {
     </svg>;
 }
 
-function hashTask(): { seed: number; chart: ChartType; diff: 1 | 2 | 3; real: boolean } | null {
-    const m = /^#(\d+)\/([a-z_]+)\/([123])(\/r)?$/.exec(window.location.hash);
+function hashTask(): { seed: number; chart: ChartType; diff: 1 | 2 | 3 | 4; real: boolean } | null {
+    const m = /^#(\d+)\/([a-z_]+)\/([1234])(\/r)?$/.exec(window.location.hash);
     if (!m) return null;
     const chart = m[2] as ChartType;
     if (!CHARTS.includes(chart)) return null;
-    return { seed: Number(m[1]), chart, diff: Number(m[3]) as 1 | 2 | 3, real: !!m[4] };
+    return { seed: Number(m[1]), chart, diff: Number(m[3]) as 1 | 2 | 3 | 4, real: !!m[4] };
 }
 
 type DuelState = { opp: Profile; you: number; them: number; target: number; over: boolean; oppAns: any; oppOk: boolean | null; resolved: boolean; oppAt: number | null; youAt: number | null };
@@ -60,7 +60,7 @@ const loadDuelRec = () => { try { return JSON.parse(localStorage.getItem('kestre
 function Studio() {
     const shared = useMemo(hashTask, []);
     const [chart, setChart] = useState<ChartType | 'any'>(shared ? shared.chart : 'bar');
-    const [diff, setDiff] = useState<1 | 2 | 3>(shared ? shared.diff : 2);
+    const [diff, setDiff] = useState<1 | 2 | 3 | 4>(shared ? shared.diff : 2);
     const [seed, setSeed] = useState(shared ? shared.seed : 7);
     const [real, setReal] = useState(shared ? shared.real : false);
     const [picked, setPicked] = useState<string | null>(null);
@@ -193,7 +193,7 @@ function Studio() {
     const rows = task.chart === 'scatter' ? [] : task.data.categories.map((c, i) => [c, ...Object.keys(task.data.series).map((s) => task.data.series[s][i])]);
     return <div className="gt-studio">
         <section className="gt-card gt-main">
-            <div className="gt-card-head"><span className="gt-chip">{CHART_LABEL[task.chart]}</span><span className="gt-chip neutral">{['Easy', 'Medium', 'Hard'][task.diff - 1]}</span><span className="gt-chip neutral">{task.skill.replace('_', ' ')}</span>{sprint && !sprint.over && <span className="gt-chip on">sprint {sprint.left}s · {sprint.ok}/{sprint.n}</span>}{duelOn && duel && <span className="gt-chip on">duel {duel.you}-{duel.them} vs {duel.opp.name}</span>}{train && <span className="gt-chip on">training: {train.replace('_', ' ')}</span>}{custom && <span className="gt-chip on">custom task</span>}{task.src && <span className="gt-chip on">real data</span>}<span className="gt-id">task {task.id}</span></div>
+            <div className="gt-card-head"><span className="gt-chip">{CHART_LABEL[task.chart]}</span><span className="gt-chip neutral">{['Easy', 'Medium', 'Hard', 'Expert'][task.diff - 1]}</span><span className="gt-chip neutral">{task.skill.replace('_', ' ')}</span>{sprint && !sprint.over && <span className="gt-chip on">sprint {sprint.left}s · {sprint.ok}/{sprint.n}</span>}{duelOn && duel && <span className="gt-chip on">duel {duel.you}-{duel.them} vs {duel.opp.name}</span>}{train && <span className="gt-chip on">training: {train.replace('_', ' ')}</span>}{custom && <span className="gt-chip on">custom task</span>}{task.src && <span className="gt-chip on">real data</span>}<span className="gt-id">task {task.id}</span></div>
             <div key={task.id} className="gt-enter"><ChartView t={task} dr={dr} /></div>
             {task.src && <p className="gt-hint gt-src">Source: {REAL_SOURCE.name} ({task.src.replace('World Bank WDI ', '')}), <a href={REAL_SOURCE.url} target="_blank" rel="noreferrer">data.worldbank.org</a>, {REAL_SOURCE.license}. Published figures, only rescaled and rounded.</p>}
             <ol className="gt-pipe" key={'p' + task.id} aria-label="Pipeline">{['Sample data', 'Pick question', 'Compute answer', 'Draw chart', 'Read back'].map((l, i) => <li key={l} style={{ animationDelay: `${i * 140}ms` }}>{l}</li>)}<li className={v.ok ? 'last ok' : 'last no'} style={{ animationDelay: '700ms' }}>{v.ok ? 'Verified' : 'Rejected'}</li></ol>
@@ -218,7 +218,7 @@ function Studio() {
                 <label className="gt-field">Chart type
                     <select value={chart} onChange={(e) => { setChart(e.target.value as any); reset(); }}>{CHARTS.map((c) => <option key={c} value={c}>{CHART_LABEL[c]}</option>)}<option value="any">Any, by seed</option></select></label>
                 <div className="gt-field">Difficulty
-                    <div className="gt-seg">{([1, 2, 3] as const).map((k) => <button key={k} type="button" aria-pressed={diff === k} onClick={() => { setDiff(k); reset(); }}>{['Easy', 'Medium', 'Hard'][k - 1]}</button>)}</div></div>
+                    <div className="gt-seg">{([1, 2, 3, 4] as const).map((k) => <button key={k} type="button" aria-pressed={diff === k} onClick={() => { setDiff(k); reset(); }}>{['Easy', 'Medium', 'Hard', 'Expert'][k - 1]}</button>)}</div></div>
                 <div className="gt-field">Data
                     <div className="gt-seg">{[['Synthetic', false], ['Real world', true]].map(([l, v]) => <button key={String(l)} type="button" aria-pressed={real === v} onClick={() => { setReal(v as boolean); reset(); }}>{l as string}</button>)}</div></div>
                 <label className="gt-field">Seed
@@ -455,7 +455,7 @@ function Factory({ onPractice }: { onPractice: (t: Task) => void }) {
             <div className="gt-row">
                 <label className="gt-field inline">Tasks<select value={count} onChange={(e) => setCount(Number(e.target.value))}>{[24, 60, 120, 240].map((k) => <option key={k} value={k}>{k}</option>)}</select></label>
                 <label className="gt-field inline">Chart<select value={chart} onChange={(e) => setChart(e.target.value as any)}><option value="any">All seven types</option>{CHARTS.map((c) => <option key={c} value={c}>{CHART_LABEL[c]}</option>)}</select></label>
-                <label className="gt-field inline">Difficulty<select value={diff} onChange={(e) => setDiff(Number(e.target.value) as any)}><option value={0}>Mixed</option><option value={1}>Easy</option><option value={2}>Medium</option><option value={3}>Hard</option></select></label>
+                <label className="gt-field inline">Difficulty<select value={diff} onChange={(e) => setDiff(Number(e.target.value) as any)}><option value={0}>Mixed</option><option value={1}>Easy</option><option value={2}>Medium</option><option value={3}>Hard</option><option value={4}>Expert</option></select></label>
                 <label className="gt-field inline">Data<select value={src} onChange={(e) => setSrc(e.target.value as any)}><option value="syn">Synthetic</option><option value="real">Real world (World Bank)</option><option value="mix">Mixed</option></select></label>
                 <label className="gt-field inline">First seed<input type="number" value={start} onChange={(e) => setStart(Math.max(0, Math.floor(Number(e.target.value) || 0)))} /></label>
             </div>
@@ -471,7 +471,7 @@ function Factory({ onPractice }: { onPractice: (t: Task) => void }) {
         </section>
         <div className="gt-grid">{gen.tasks.slice(0, 8).map((t) => <article key={t.id} className="gt-card gt-mini">
             <ChartView t={t} dr={draw(t)} />
-            <div className="gt-card-head mini"><span className="gt-chip">{CHART_LABEL[t.chart]}</span><span className="gt-chip neutral">{['Easy', 'Medium', 'Hard'][t.diff - 1]}</span></div>
+            <div className="gt-card-head mini"><span className="gt-chip">{CHART_LABEL[t.chart]}</span><span className="gt-chip neutral">{['Easy', 'Medium', 'Hard', 'Expert'][t.diff - 1]}</span></div>
             <p className="gt-q small">{t.question}</p>
             <p className="gt-ans">Answer: <b>{fmtAnswer(t, t.answer)}</b></p>
         </article>)}</div>
@@ -594,7 +594,7 @@ function Bench() {
             {imp && impB && (() => {
                 const rows: { label: string; a: number | null; b: number | null }[] = [{ label: 'Overall', a: imp.overall * 100, b: impB.overall * 100 }];
                 CHARTS.forEach((c) => rows.push({ label: CHART_LABEL[c], a: typeof imp.byChart[c] === 'number' ? imp.byChart[c] : null, b: typeof impB.byChart[c] === 'number' ? impB.byChart[c] : null }));
-                [1, 2, 3].forEach((k) => rows.push({ label: ['Easy', 'Medium', 'Hard'][k - 1], a: typeof imp.byDiff[String(k)] === 'number' ? imp.byDiff[String(k)] : null, b: typeof impB.byDiff[String(k)] === 'number' ? impB.byDiff[String(k)] : null }));
+                [1, 2, 3].forEach((k) => rows.push({ label: ['Easy', 'Medium', 'Hard', 'Expert'][k - 1], a: typeof imp.byDiff[String(k)] === 'number' ? imp.byDiff[String(k)] : null, b: typeof impB.byDiff[String(k)] === 'number' ? impB.byDiff[String(k)] : null }));
                 return <>
                     <h3 className="gt-sub">Model comparison <button type="button" className="gt-link" onClick={clearImpB}>clear second model</button></h3>
                     <div className="gt-scroll"><table className="gt-table wide"><thead><tr><th></th><th>{imp.model}</th><th>{impB.model}</th><th>Difference</th></tr></thead>
@@ -760,12 +760,12 @@ function Stats() {
                 <h3 className="gt-sub">By chart type</h3>
                 <div className="gt-bars">{by('chart', (v) => CHART_LABEL[v as ChartType]).map((r) => <div key={r.label}><span>{r.label}</span><i><u style={{ width: `${(r.o / r.t) * 100}%` }} /></i><b>{r.o}/{r.t}</b></div>)}</div>
                 <h3 className="gt-sub">By difficulty</h3>
-                <div className="gt-bars">{by('diff', (v) => ['Easy', 'Medium', 'Hard'][Number(v) - 1]).map((r) => <div key={r.label}><span>{r.label}</span><i><u style={{ width: `${(r.o / r.t) * 100}%` }} /></i><b>{r.o}/{r.t}</b></div>)}</div>
+                <div className="gt-bars">{by('diff', (v) => ['Easy', 'Medium', 'Hard', 'Expert'][Number(v) - 1]).map((r) => <div key={r.label}><span>{r.label}</span><i><u style={{ width: `${(r.o / r.t) * 100}%` }} /></i><b>{r.o}/{r.t}</b></div>)}</div>
                 <h3 className="gt-sub">By skill</h3>
                 <div className="gt-bars">{by('skill', (v) => v.replace('_', ' ')).map((r) => <div key={r.label}><span>{r.label}</span><i><u style={{ width: `${(r.o / r.t) * 100}%` }} /></i><b>{r.o}/{r.t}</b></div>)}</div>
                 <h3 className="gt-sub">Recent</h3>
                 <div className="gt-scroll"><table className="gt-table wide"><thead><tr><th>Task</th><th>Chart</th><th>Difficulty</th><th>Skill</th><th>Result</th><th>Time</th></tr></thead>
-                    <tbody>{hist.slice(-12).reverse().map((h, i) => <tr key={h.id + i}><td>{h.id}</td><td>{CHART_LABEL[h.chart]}</td><td>{['Easy', 'Medium', 'Hard'][h.diff - 1]}</td><td>{h.skill.replace('_', ' ')}</td><td>{h.ok ? 'correct' : 'missed'}</td><td>{h.secs}s</td></tr>)}</tbody></table></div>
+                    <tbody>{hist.slice(-12).reverse().map((h, i) => <tr key={h.id + i}><td>{h.id}</td><td>{CHART_LABEL[h.chart]}</td><td>{['Easy', 'Medium', 'Hard', 'Expert'][h.diff - 1]}</td><td>{h.skill.replace('_', ' ')}</td><td>{h.ok ? 'correct' : 'missed'}</td><td>{h.secs}s</td></tr>)}</tbody></table></div>
                 <div className="gt-row btns"><button type="button" className="gt-btn alt" onClick={exportCsv}>Export history (CSV)</button>
                     <button type="button" className="gt-link" onClick={clear}>Clear stored stats</button></div>
             </>}
