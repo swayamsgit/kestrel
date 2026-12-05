@@ -110,3 +110,6 @@ After answering a task in Studio, "See what the verifier read" overlays amber ma
 - Sprint: the result banner shows your personal best (kept in this browser) and a "Copy score" button.
 - Studio: "Download data (CSV)" next to the underlying data table.
 - Print stylesheet: Stats, About and the rest print on white with the background effects removed.
+
+## Go-to hotkeys
+- Press G then S, F, B, L, C, Q, D, T or A to jump to Studio, Factory, Benchmark, Lab, Code, Quiz, Samples, Stats or About. Listed in the "?" dialog.

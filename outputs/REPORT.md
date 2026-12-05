@@ -49,3 +49,4 @@ The same generator, verifier and benchmark run in the browser app: Studio (live 
 - Verification explainer dialog; reduced-motion toggle (persisted); Open Graph/theme-color metadata (UI only; verifier unchanged).
 - Palette quick starts per chart type and real-data task; Copy result; streak toasts; Stats Markdown report; per-tab page title; skip link (UI only; verifier unchanged).
 - Sprint personal best and Copy score; Studio data CSV download; print stylesheet (UI only; verifier unchanged).
+- G-then-letter go-to hotkeys for all nine tabs (UI only; verifier unchanged). Second set of 10 complete.

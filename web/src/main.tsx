@@ -833,6 +833,12 @@ function App() {
             const el = e.target as HTMLElement | null, typing = !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
             if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPal((p) => !p); return; }
             if (e.key === '?' && !typing) { e.preventDefault(); setHelp((p) => !p); }
+            if (!typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
+                const now = Date.now();
+                if (e.key === 'g') { (window as any).__ksG = now; return; }
+                const MAP: Record<string, Tab> = { s: 'studio', f: 'factory', b: 'bench', l: 'lab', c: 'code', q: 'quiz', d: 'data', t: 'stats', a: 'about' };
+                if (now - ((window as any).__ksG || 0) < 1200 && MAP[e.key]) { (window as any).__ksG = 0; setTab(MAP[e.key]); }
+            }
         };
         window.addEventListener('keydown', h);
         return () => window.removeEventListener('keydown', h);
