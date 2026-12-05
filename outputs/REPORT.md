@@ -64,3 +64,6 @@ Skill radar, chart accuracy, Wilson-ranked weakest skill, speed-accuracy read an
 
 ## Big update 6: Audit
 Dataset audit tab: read-back re-verification, duplicate detection, template entropy, blind-guess baseline, one-click dedupe, JSONL and report export. The audit found two yes/no templates with 85%+ answer skew; both generators were rebalanced (worst blind guess now 58%). All earlier bulk suites re-run clean (10800/10800 verified, 16800/16800 3D, 600 certificates).
+
+## Big update 7: Leaderboard
+Paired solver comparison with bootstrap intervals, exact McNemar tests, hashed run cards and run history. Bootstrap coverage measured at 95%; McNemar matches exact binomial values; runs are reproducible.

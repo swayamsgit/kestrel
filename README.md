@@ -149,3 +149,7 @@ A skill radar, accuracy by chart, weakest skill and chart ranked by the Wilson l
 Generates 200 to 2000 tasks and audits them the way a benchmark reviewer would: every task re-verified by read-back, exact and near duplicates (same chart, template, wording and answer), template mix entropy, and a blind-guess baseline per yes/no or choice template, flagged only when the lower Wilson bound of the majority share is above 60%. One click removes near duplicates; JSONL and an audit report download.
 
 The first audit run found a real skew: the pie "more than half" and bar "more than twice" yes/no templates answered the same way 86% and 85% of the time, so a blind guess scored well. Both generators now pick the target answer first, and the pie question varies its threshold (a quarter, a third, half, 60%). After the fix the worst blind-guess share over 1500 tasks is 58% and every task still verifies (1500/1500).
+
+## Leaderboard
+
+Runs the simulated solvers on an identical task set (paired comparison) and reports each score with a seeded 95% bootstrap interval, the paired difference with its interval, and an exact two-sided McNemar test. A run card (JSON) records the task-set hash, the scores and a SHA-256 over them; the same seed and size always produce the same card. Run history stays in the browser. Tests in `tests/runs-bulk.ts`: McNemar against exact binomial values, bootstrap coverage 95% on 400 synthetic samples, strong > mid > weak with p<0.001, reproducible cards.

@@ -294,3 +294,8 @@ html[data-tab="stats"] { --glow: rgba(16,185,129,.08); }
 .in-bar { display:grid; grid-template-columns:110px 1fr auto; gap:10px; align-items:center; margin:6px 0; font-size:13px; }
 .in-bar i { height:8px; background:var(--acc); border-radius:4px; display:block; }
 .in-bar b { font-weight:500; color:var(--tx); }
+.lb-row { display:grid; grid-template-columns:90px 1fr 190px; gap:10px; align-items:center; margin:8px 0; font-size:13px; }
+.lb-row em { font-style:normal; color:var(--tx); font-size:12px; }
+.lb-track { position:relative; height:10px; background:#161616; border-radius:5px; }
+.lb-ci { position:absolute; top:3px; height:4px; background:rgba(255,176,0,.45); border-radius:2px; }
+.lb-dot { position:absolute; top:0; width:10px; height:10px; margin-left:-5px; border-radius:50%; background:var(--acc); }
