@@ -6,6 +6,7 @@ import { ChartView, optionsFor } from './chart';
 import { PY } from './results';
 import { CodeLab } from './code';
 import { Quiz, parseQuizHash } from './quiz';
+import { Help, Palette, Tour, type Cmd } from './extras';
 import { csvFor, downloadBlob, downloadText, evalPackJsonl, jsonlFor, pngFor, runnerPy, taskRecord, zipStore } from './xport';
 import './app.css';
 
@@ -806,9 +807,31 @@ function App() {
         return () => { window.removeEventListener('pointermove', mv); cancelAnimationFrame(raf); };
     }, []);
     useEffect(() => { document.documentElement.dataset.tab = tab; }, [tab]);
+    const [tour, setTour] = useState(() => { try { return !localStorage.getItem('kestrel-toured') && !window.location.hash; } catch { return false; } });
+    const [pal, setPal] = useState(false);
+    const [help, setHelp] = useState(false);
+    const closeTour = () => { setTour(false); try { localStorage.setItem('kestrel-toured', '1'); } catch { /* private mode */ } };
+    useEffect(() => {
+        const h = (e: KeyboardEvent) => {
+            const el = e.target as HTMLElement | null, typing = !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
+            if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPal((p) => !p); return; }
+            if (e.key === '?' && !typing) { e.preventDefault(); setHelp((p) => !p); }
+        };
+        window.addEventListener('keydown', h);
+        return () => window.removeEventListener('keydown', h);
+    }, []);
+    const cmds: Cmd[] = useMemo(() => [
+        ...tabs.map(([k, l]) => ({ id: 'go-' + k, label: `Go to ${l}`, hint: 'section', run: () => setTab(k) })),
+        { id: 'tour', label: 'Replay the welcome tour', run: () => setTour(true) },
+        { id: 'keys', label: 'Show keyboard shortcuts', hint: '?', run: () => setHelp(true) },
+        { id: 'copy', label: 'Copy link to Kestrel', run: () => { try { navigator.clipboard.writeText('https://kestrel-vtf.pages.dev/'); } catch { /* clipboard blocked */ } } },
+    ], []);
     return <div className="gt-app">
+        {tour && <Tour onClose={closeTour} />}
+        {pal && <Palette cmds={cmds} onClose={() => setPal(false)} />}
+        {help && <Help onClose={() => setHelp(false)} />}
         <header className="gt-bar">
-            <div className="gt-brand"><Logo /><div><b>Kestrel</b></div><span className="gt-live"><i />live</span></div>
+            <div className="gt-brand"><Logo /><div><b>Kestrel</b></div><span className="gt-live"><i />live</span><button type="button" className="ks-kbtn" aria-label="Open command palette" onClick={() => setPal(true)}>Ctrl K</button></div>
             <nav aria-label="Sections" ref={(el) => { el?.querySelector('[aria-current="page"]')?.scrollIntoView({ inline: 'center', block: 'nearest' }); }}>{tabs.map(([k, l]) => <button key={k} type="button" aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)}>{l}</button>)}</nav>
         </header>
         <main key={tab} className="gt-fade">{tab === 'studio' ? <Studio /> : tab === 'factory' ? <Factory onPractice={(t) => { try { localStorage.setItem('kestrel-custom', JSON.stringify(t)); } catch { /* private mode */ } setTab('studio'); }} /> : tab === 'bench' ? <Bench /> : tab === 'lab' ? <Lab /> : tab === 'code' ? <CodeLab /> : tab === 'quiz' ? <Quiz /> : tab === 'data' ? <Data /> : tab === 'stats' ? <Stats /> : <About />}</main>

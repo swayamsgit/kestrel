@@ -84,3 +84,8 @@ Lollipop, area and donut join the original seven (Studio, Factory, Samples, Code
 ## Verifier read-back overlay
 
 After answering a task in Studio, "See what the verifier read" overlays amber marks on the chart: the values the verifier rebuilt from the drawn pixels alone (bar tops, line points, pie shares, scatter points), with the data error. It makes the draw-and-read-back check visible in the first minute of use.
+
+## Welcome tour, command palette, shortcuts
+- First visit shows a short welcome tour (skipped when opening a shared link; replay from the palette).
+- Ctrl/Cmd+K opens a command palette: jump to any tab, replay the tour, show shortcuts, copy the link.
+- Press ? for the keyboard shortcuts dialog. None of these touch the generator, verifier or read-back.
