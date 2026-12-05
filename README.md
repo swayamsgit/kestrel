@@ -153,3 +153,7 @@ The first audit run found a real skew: the pie "more than half" and bar "more th
 ## Leaderboard
 
 Runs the simulated solvers on an identical task set (paired comparison) and reports each score with a seeded 95% bootstrap interval, the paired difference with its interval, and an exact two-sided McNemar test. A run card (JSON) records the task-set hash, the scores and a SHA-256 over them; the same seed and size always produce the same card. Run history stays in the browser. Tests in `tests/runs-bulk.ts`: McNemar against exact binomial values, bootstrap coverage 95% on 400 synthetic samples, strong > mid > weak with p<0.001, reproducible cards.
+
+## Offline and install (PWA)
+
+Kestrel ships a web manifest, icons and a service worker. After the first load over https the whole app works offline (pages are fetched network-first so a new deploy shows on the next online load; assets and fonts are cached). A header chip shows "Works offline" or "Offline", and an Install button appears when the browser offers it. Everything runs in the browser, so tasks, certificates, exams and audits all work with no connection. Test `tests/pwa-offline.js` loads the app, waits for the worker, goes offline, reloads and opens the Arena tab. The single-file `index.html` in the Drive pack still opens straight from disk (no worker there).

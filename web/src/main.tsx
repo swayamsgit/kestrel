@@ -13,6 +13,7 @@ import { Proof } from './proof';
 import { Insights } from './insights';
 import { Audit } from './audit';
 import { Runs } from './runs';
+import { PwaChip } from './pwa';
 import { Explain, Help, Palette, Tour, type Cmd } from './extras';
 import { csvFor, downloadBlob, downloadText, evalPackJsonl, jsonlFor, pngFor, runnerPy, taskRecord, zipStore } from './xport';
 import './app.css';
@@ -870,7 +871,7 @@ function App() {
         {explain && <Explain onClose={() => setExplain(false)} />}
         <a className="ks-skip" href="#ks-main" onClick={(e) => { e.preventDefault(); document.getElementById('ks-main')?.focus(); }}>Skip to content</a>
         <header className="gt-bar">
-            <div className="gt-brand"><Logo /><div><b>Kestrel</b></div><span className="gt-live"><i />live</span><button type="button" className="ks-kbtn" aria-label="Open command palette" onClick={() => setPal(true)}>Ctrl K</button></div>
+            <div className="gt-brand"><Logo /><div><b>Kestrel</b></div><span className="gt-live"><i />live</span><button type="button" className="ks-kbtn" aria-label="Open command palette" onClick={() => setPal(true)}>Ctrl K</button><PwaChip /></div>
             <nav aria-label="Sections" ref={(el) => { el?.querySelector('[aria-current="page"]')?.scrollIntoView({ inline: 'center', block: 'nearest' }); }}>{tabs.map(([k, l]) => <button key={k} type="button" aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)}>{l}</button>)}</nav>
         </header>
         <main key={tab} id="ks-main" tabIndex={-1} className="gt-fade">{tab === 'studio' ? <Studio /> : tab === 'factory' ? <Factory onPractice={(t) => { try { localStorage.setItem('kestrel-custom', JSON.stringify(t)); } catch { /* private mode */ } setTab('studio'); }} /> : tab === 'bench' ? <Bench /> : tab === 'lab' ? <Lab /> : tab === 'code' ? <CodeLab /> : tab === 'quiz' ? <Quiz /> : tab === 'arena' ? <Arena /> : tab === 'd3' ? <Studio3D /> : tab === 'builder' ? <Builder onPractice={(t) => { try { localStorage.setItem('kestrel-custom', JSON.stringify(t)); } catch { /* private mode */ } window.history.replaceState(null, '', window.location.pathname); setTab('studio'); }} /> : tab === 'runs' ? <Runs /> : tab === 'audit' ? <Audit /> : tab === 'insights' ? <Insights /> : tab === 'proof' ? <Proof /> : tab === 'data' ? <Data /> : tab === 'stats' ? <Stats /> : <About />}</main>

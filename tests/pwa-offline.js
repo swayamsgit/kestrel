@@ -1,0 +1,15 @@
+const puppeteer=require('puppeteer-core');
+(async()=>{const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']});
+const p=await b.newPage();await p.setViewport({width:1280,height:900});
+const errs=[];p.on('pageerror',e=>errs.push(String(e)));
+const W=ms=>new Promise(r=>setTimeout(r,ms));
+await p.goto('http://localhost:8765/');await p.evaluate(()=>localStorage.setItem('kestrel-toured','1'));await p.reload();
+await p.waitForFunction(()=>document.querySelector('#pwa-state')?.textContent==='Works offline',{timeout:15000});
+console.log('state:',await p.evaluate(()=>document.querySelector('#pwa-state').textContent));
+const man=await p.evaluate(()=>fetch('manifest.webmanifest').then(r=>r.json()).then(j=>j.name));console.log('manifest',man);
+await p.screenshot({path:'/tmp/pw1.png',clip:{x:0,y:0,width:1280,height:140}});
+await p.setOfflineMode(true);await p.reload({waitUntil:'domcontentloaded'});await W(1500);
+console.log('offline loads app:',await p.title(),'| chip:',await p.evaluate(()=>document.querySelector('#pwa-state')?.textContent));
+await p.keyboard.press('g');await p.keyboard.press('r');await W(500);console.log('offline arena title',await p.title());
+await p.setOfflineMode(false);
+console.log('ERRORS:',errs.length?errs:'none');await b.close()})();

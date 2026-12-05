@@ -67,3 +67,6 @@ Dataset audit tab: read-back re-verification, duplicate detection, template entr
 
 ## Big update 7: Leaderboard
 Paired solver comparison with bootstrap intervals, exact McNemar tests, hashed run cards and run history. Bootstrap coverage measured at 95%; McNemar matches exact binomial values; runs are reproducible.
+
+## Big update 8: Offline and install
+Manifest, icons, service worker and an install chip. Verified in a browser: worker registers, the app reloads while offline and the Arena tab still works. The nav was tightened to a single row at 1280px.

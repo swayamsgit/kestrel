@@ -299,3 +299,5 @@ html[data-tab="stats"] { --glow: rgba(16,185,129,.08); }
 .lb-track { position:relative; height:10px; background:#161616; border-radius:5px; }
 .lb-ci { position:absolute; top:3px; height:4px; background:rgba(255,176,0,.45); border-radius:2px; }
 .lb-dot { position:absolute; top:0; width:10px; height:10px; margin-left:-5px; border-radius:50%; background:var(--acc); }
+.ks-pwa { font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:var(--tx2); margin-left:8px; }
+.gt-bar nav button { padding-left:12px; padding-right:12px; }
