@@ -113,6 +113,11 @@ main { flex:1; width:100%; max-width:1180px; margin:0 auto; padding:26px 20px 40
 .gt-scroll { overflow-x:auto; }
 .gt-banner { margin:16px 0 8px; padding:11px 16px; border-radius:var(--r-sm); font-size:13px; font-weight:550; }
 .gt-banner.ok { background:var(--acc-soft); color:var(--acc); border:1px solid var(--acc-line); }
+.gt-banner.no { background:rgba(220,60,60,.12); color:#e0655f; border:1px solid rgba(220,60,60,.35); }
+.gt-duelscore { display:flex; align-items:baseline; gap:8px; margin:8px 0 4px; }
+.gt-duelscore b { font-size:28px; font-weight:750; }
+.gt-duelscore span { opacity:.65; font-size:12px; }
+.gt-duelscore em { opacity:.4; font-style:normal; }
 
 .gt-bars { display:flex; flex-direction:column; gap:10px; margin-top:6px; }
 .gt-bars div { display:grid; grid-template-columns:120px 1fr 56px; gap:12px; align-items:center; font-size:12px; color:var(--tx2); }
@@ -153,3 +158,5 @@ code { background:var(--card2); padding:1px 6px; border-radius:4px; font-family:
 :focus-visible { outline:2px solid var(--acc); outline-offset:2px; border-radius:4px; }
 @media (prefers-reduced-motion: reduce) { * { animation:none !important; transition:none !important; } }
 @media (max-width:520px) { .gt-q { font-size:16.5px; } .gt-card { padding:16px; } .gt-bars div { grid-template-columns:92px 1fr 50px; } }
+.gt-custom-grid { display:grid; grid-template-columns:minmax(0,3fr) minmax(0,2fr); gap:18px; align-items:start; margin-top:4px; }
+@media (max-width:800px) { .gt-custom-grid { grid-template-columns:1fr; } }

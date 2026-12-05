@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { CHARTS, CHART_LABEL, PROFILES, TEMPLATES, draw, fmtAnswer, isCorrect, makeTask, randomPrior, rng, simulate, verify, type ChartType, type Task } from './gen';
+import { CHARTS, CHART_LABEL, PROFILES, TEMPLATES, draw, fmtAnswer, isCorrect, makeTask, randomPrior, rng, simulate, verify, type ChartType, type Data as DataT, type Profile, type Task } from './gen';
 import { ChartView, optionsFor } from './chart';
 import { PY } from './results';
-import { csvFor, downloadBlob, downloadText, evalPackJsonl, jsonlFor, pngFor, runnerPy, zipStore } from './xport';
+import { csvFor, downloadBlob, downloadText, evalPackJsonl, jsonlFor, pngFor, runnerPy, taskRecord, zipStore } from './xport';
 import './app.css';
 
 const pct = (x: number) => `${(100 * x).toFixed(1)}%`;
@@ -28,6 +28,9 @@ function hashTask(): { seed: number; chart: ChartType; diff: 1 | 2 | 3 } | null 
     return { seed: Number(m[1]), chart, diff: Number(m[3]) as 1 | 2 | 3 };
 }
 
+type DuelState = { opp: Profile; you: number; them: number; target: number; over: boolean; oppAns: any; oppOk: boolean | null; resolved: boolean; oppAt: number | null; youAt: number | null };
+const loadDuelRec = () => { try { return JSON.parse(localStorage.getItem('kestrel-duels') || 'null') || { w: 0, l: 0 }; } catch { return { w: 0, l: 0 }; } };
+
 function Studio() {
     const shared = useMemo(hashTask, []);
     const [chart, setChart] = useState<ChartType | 'any'>(shared ? shared.chart : 'bar');
@@ -43,12 +46,27 @@ function Studio() {
     const [copied, setCopied] = useState(false);
     const [sprint, setSprint] = useState<null | { left: number; n: number; ok: number; best: number; streak: number; over: boolean }>(null);
     const [allTime, setAllTime] = useState(() => { try { return JSON.parse(localStorage.getItem('kestrel-alltime') || 'null') || { n: 0, ok: 0, best: 0 }; } catch { return { n: 0, ok: 0, best: 0 }; } });
+    const [custom, setCustom] = useState<Task | null>(() => { try { const s = localStorage.getItem('kestrel-custom'); if (s) { localStorage.removeItem('kestrel-custom'); return JSON.parse(s); } } catch { /* private mode */ } return null; });
+    const [duel, setDuel] = useState<DuelState | null>(null);
+    const [duelRec, setDuelRec] = useState(loadDuelRec);
     const t0 = useRef(Date.now());
-    const task = useMemo(() => makeTask(seed, chart === 'any' ? undefined : chart, diff), [seed, chart, diff]);
+    const task = useMemo(() => custom ?? makeTask(seed, chart === 'any' ? undefined : chart, diff), [custom, seed, chart, diff]);
     const dr = useMemo(() => draw(task), [task]);
     const v = useMemo(() => verify(task, dr), [task, dr]);
     const numeric = task.atype === 'number' || task.atype === 'count';
-    const reset = () => { setPicked(null); setNum(''); setDone(null); t0.current = Date.now(); };
+    const reset = () => { setPicked(null); setNum(''); setDone(null); setCustom(null); t0.current = Date.now(); };
+    const duelOn = !!duel && !duel.over;
+    const startDuel = (name: string) => {
+        const opp = PROFILES.find((p) => p.name === name);
+        if (!opp) return;
+        setSprint(null);
+        setDuel({ opp, you: 0, them: 0, target: 5, over: false, oppAns: null, oppOk: null, resolved: false, oppAt: null, youAt: null });
+        go(seed + 1);
+    };
+    const endDuel = (forfeit: boolean) => {
+        if (forfeit && duel && !duel.over) setDuelRec((rec) => { const nx = { ...rec, l: rec.l + 1 }; try { localStorage.setItem('kestrel-duels', JSON.stringify(nx)); } catch { /* private mode */ } return nx; });
+        setDuel(null);
+    };
     const go = (s: number) => { setSeed(s); reset(); };
     const submit = (given: string | null) => {
         if (done !== null || given === null || given === '') return;
@@ -60,12 +78,40 @@ function Studio() {
         setLog((l) => [{ id: task.id, chart: task.chart, ok }, ...l].slice(0, 6));
         setAllTime((a) => { const nx = { n: a.n + 1, ok: a.ok + +ok, best: ok ? Math.max(a.best, stats.streak + 1) : a.best }; try { localStorage.setItem('kestrel-alltime', JSON.stringify(nx)); } catch { /* private mode */ } return nx; });
         try { const h = JSON.parse(localStorage.getItem('kestrel-history') || '[]'); h.push({ id: task.id, chart: task.chart, diff: task.diff, skill: task.skill, ok, secs: Math.round(secs), ts: Date.now() }); localStorage.setItem('kestrel-history', JSON.stringify(h.slice(-400))); } catch { /* private mode */ }
+        if (duel && !duel.over) setDuel((d) => (d ? { ...d, youAt: Date.now() } : d));
         if (sprint && !sprint.over) {
             setSprint((sp) => (sp ? { ...sp, n: sp.n + 1, ok: sp.ok + +ok, streak: ok ? sp.streak + 1 : 0, best: ok ? Math.max(sp.best, sp.streak + 1) : sp.best } : sp));
             setTimeout(() => { setSeed((s) => s + 1); reset(); }, 700);
         }
     };
     const opts = optionsFor(task);
+    useEffect(() => {
+        if (!duelOn || !duel) return;
+        setDuel((d) => (d ? { ...d, oppAns: null, oppOk: null, resolved: false, oppAt: null, youAt: null } : d));
+        const name = duel.opp.name;
+        const delay = (name === 'sim-strong' ? 1400 : name === 'sim-mid' ? 2800 : 4600) + Math.random() * 2600;
+        const id = setTimeout(() => {
+            const r = rng((Math.random() * 2 ** 31) >>> 0);
+            const a = simulate(task, duel.opp, r);
+            setDuel((d) => (d && !d.over ? { ...d, oppAns: a, oppOk: isCorrect(task, a), oppAt: Date.now() } : d));
+        }, delay);
+        return () => clearTimeout(id);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [task.id, duelOn, duel?.opp.name]);
+    useEffect(() => {
+        if (!duel || duel.over || duel.resolved || done === null || duel.oppOk === null) return;
+        let { you, them } = duel;
+        if (done && duel.oppOk) { if ((duel.youAt ?? 0) <= (duel.oppAt ?? 0)) you++; else them++; }
+        else if (done) you++;
+        else if (duel.oppOk) them++;
+        const over = you >= duel.target || them >= duel.target;
+        setDuel({ ...duel, you, them, resolved: true, over });
+        if (over) {
+            const won = you > them;
+            setDuelRec((rec) => { const nx = { w: rec.w + (won ? 1 : 0), l: rec.l + (won ? 0 : 1) }; try { localStorage.setItem('kestrel-duels', JSON.stringify(nx)); } catch { /* private mode */ } return nx; });
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [duel, done]);
     useEffect(() => {
         const h = (e: KeyboardEvent) => {
             const tg = e.target as HTMLElement;
@@ -97,7 +143,7 @@ function Studio() {
     const rows = task.chart === 'scatter' ? [] : task.data.categories.map((c, i) => [c, ...Object.keys(task.data.series).map((s) => task.data.series[s][i])]);
     return <div className="gt-studio">
         <section className="gt-card gt-main">
-            <div className="gt-card-head"><span className="gt-chip">{CHART_LABEL[task.chart]}</span><span className="gt-chip neutral">{['Easy', 'Medium', 'Hard'][task.diff - 1]}</span><span className="gt-chip neutral">{task.skill.replace('_', ' ')}</span>{sprint && !sprint.over && <span className="gt-chip on">sprint {sprint.left}s · {sprint.ok}/{sprint.n}</span>}<span className="gt-id">task {task.id}</span></div>
+            <div className="gt-card-head"><span className="gt-chip">{CHART_LABEL[task.chart]}</span><span className="gt-chip neutral">{['Easy', 'Medium', 'Hard'][task.diff - 1]}</span><span className="gt-chip neutral">{task.skill.replace('_', ' ')}</span>{sprint && !sprint.over && <span className="gt-chip on">sprint {sprint.left}s · {sprint.ok}/{sprint.n}</span>}{duelOn && duel && <span className="gt-chip on">duel {duel.you}-{duel.them} vs {duel.opp.name}</span>}{custom && <span className="gt-chip on">custom task</span>}<span className="gt-id">task {task.id}</span></div>
             <div key={task.id} className="gt-enter"><ChartView t={task} dr={dr} /></div>
             <ol className="gt-pipe" key={'p' + task.id} aria-label="Pipeline">{['Sample data', 'Pick question', 'Compute answer', 'Draw chart', 'Read back'].map((l, i) => <li key={l} style={{ animationDelay: `${i * 140}ms` }}>{l}</li>)}<li className={v.ok ? 'last ok' : 'last no'} style={{ animationDelay: '700ms' }}>{v.ok ? 'Verified' : 'Rejected'}</li></ol>
             <h2 className="gt-q">{task.question}</h2>
@@ -108,8 +154,8 @@ function Studio() {
                     <button type="submit" className="gt-btn" disabled={done !== null || num === ''}>Check</button></form>}
             </div>
             {done === null
-                ? <div className="gt-row between"><button type="button" className="gt-link" onClick={() => { setDone(false); }}>Give up and show the answer</button>
-                    <button type="button" className="gt-link" onClick={share}>{copied ? 'Link copied' : 'Copy link to this task'}</button></div>
+                ? <div className="gt-row between"><button type="button" className="gt-link" onClick={() => { setDone(false); if (duel && !duel.over) setDuel((d) => (d ? { ...d, youAt: Date.now() } : d)); }}>Give up and show the answer</button>
+                    {!custom && <button type="button" className="gt-link" onClick={share}>{copied ? 'Link copied' : 'Copy link to this task'}</button>}</div>
                 : <div className={`gt-result ${done ? 'ok' : 'no'}`} role="status">
                     <b>{done ? 'Correct.' : 'The answer is'}</b> {fmtAnswer(task, task.answer)}{task.atype === 'number' ? ` (within ±${task.tol.toFixed(1)} counts)` : ''}
                     <button type="button" className="gt-btn gt-next" onClick={() => go(seed + 1)}>Next task</button></div>}
@@ -117,6 +163,7 @@ function Studio() {
         <aside className="gt-side">
             <section className="gt-card">
                 <h3>Generate</h3>
+                {custom && <div className="gt-banner ok">Custom task loaded. <button type="button" className="gt-link" onClick={reset}>Back to generated tasks</button></div>}
                 <label className="gt-field">Chart type
                     <select value={chart} onChange={(e) => { setChart(e.target.value as any); reset(); }}>{CHARTS.map((c) => <option key={c} value={c}>{CHART_LABEL[c]}</option>)}<option value="any">Any, by seed</option></select></label>
                 <div className="gt-field">Difficulty
@@ -139,6 +186,26 @@ function Studio() {
                     {showData && <table className="gt-table"><tbody>{rows.map((r) => <tr key={String(r[0])}>{r.map((x, i) => <td key={i}>{x}</td>)}</tr>)}</tbody></table>}</>}
             </section>
             <section className="gt-card">
+                <h3>Duel <span className="gt-badge neutral">simulated opponent</span></h3>
+                {!duel ? <>
+                    <p className="gt-hint">Race a solver profile to 5 points on fresh tasks. You both answer every task; when you are both right, the faster answer takes the point.</p>
+                    <div className="gt-seg">{PROFILES.map((p) => <button key={p.name} type="button" onClick={() => startDuel(p.name)}>{p.name.replace('sim-', '')}</button>)}</div>
+                    {duelRec.w + duelRec.l > 0 && <p className="gt-hint">Your record: {duelRec.w} won, {duelRec.l} lost.</p>}
+                </> : <>
+                    <div className="gt-duelscore"><b>{duel.you}</b><span>you</span><em>&middot;</em><b>{duel.them}</b><span>{duel.opp.name}</span></div>
+                    {!duel.over && duel.oppOk === null && done === null && <p className="gt-hint">{duel.opp.name} is thinking...</p>}
+                    {!duel.over && duel.oppOk !== null && done === null && <p className="gt-hint">{duel.opp.name} has locked in. Your move.</p>}
+                    {!duel.over && done !== null && duel.oppOk === null && <p className="gt-hint">Waiting for {duel.opp.name}...</p>}
+                    {duel.resolved && !duel.over && <p className="gt-hint">{duel.opp.name} answered <b>{fmtAnswer(task, duel.oppAns)}</b> ({duel.oppOk ? 'correct' : 'wrong'}).</p>}
+                    {duel.over && <div className={`gt-banner ${duel.you > duel.them ? 'ok' : 'no'}`} role="status">{duel.you > duel.them ? `You win ${duel.you}-${duel.them}.` : `${duel.opp.name} wins ${duel.them}-${duel.you}.`}</div>}
+                    <div className="gt-row btns">
+                        {duel.over && <button type="button" className="gt-btn" onClick={() => startDuel(duel.opp.name)}>Rematch</button>}
+                        {!duel.over && <button type="button" className="gt-link" onClick={() => endDuel(true)}>Concede</button>}
+                        <button type="button" className="gt-link" onClick={() => endDuel(false)}>End duel</button>
+                    </div>
+                </>}
+            </section>
+            <section className="gt-card">
                 <h3>This session</h3>
                 <div className="gt-stats">
                     <div><b>{stats.ok}/{stats.n}</b><span>correct</span></div>
@@ -149,7 +216,7 @@ function Studio() {
                 {Object.keys(byChart).length > 0 && <div className="gt-bars sess">{Object.entries(byChart).sort((a, b) => a[1][0] / a[1][1] - b[1][0] / b[1][1]).map(([c, [ok, n]]) => <div key={c}><span>{CHART_LABEL[c as ChartType]}</span><i><u style={{ width: `${(ok / n) * 100}%` }} /></i><b>{ok}/{n}</b></div>)}</div>}
                 {log.length > 0 && <ul className="gt-log">{log.map((e, i) => <li key={e.id + i} className={e.ok ? 'ok' : 'no'}><span>{e.ok ? '✓' : '✗'}</span>{e.id}<em>{CHART_LABEL[e.chart]}</em></li>)}</ul>}
                 {allTime.n > 0 && <p className="gt-hint">All time: {allTime.ok}/{allTime.n} correct ({pct(allTime.ok / allTime.n)}), best streak {allTime.best}</p>}
-                {(!sprint || sprint.over) && <button type="button" className="gt-btn alt" onClick={() => setSprint({ left: 60, n: 0, ok: 0, best: 0, streak: 0, over: false })}>Start 60s sprint</button>}
+                {(!sprint || sprint.over) && <button type="button" className="gt-btn alt" onClick={() => { setDuel(null); setSprint({ left: 60, n: 0, ok: 0, best: 0, streak: 0, over: false }); }}>Start 60s sprint</button>}
                 {sprint && sprint.over && <div className="gt-banner ok" role="status">Sprint over: {sprint.ok} of {sprint.n} correct, best streak {sprint.best}</div>}
                 {sprint && !sprint.over && <p className="gt-hint">Sprint running: answers auto-advance. {sprint.left}s left.</p>}
             </section>
@@ -157,7 +224,84 @@ function Studio() {
     </div>;
 }
 
-function Factory() {
+const CUSTOM_CHARTS: ChartType[] = ['bar', 'hbar', 'line', 'pie'];
+const MULTI_ONLY = ['best_series', 'series_peak', 'stack_total', 'lines_cross'];
+
+function Custom({ onPractice }: { onPractice: (t: Task) => void }) {
+    const [cchart, setCchart] = useState<ChartType>('bar');
+    const [title, setTitle] = useState('Weekly signups');
+    const [unit, setUnit] = useState('signups');
+    const [catsS, setCatsS] = useState('Mon, Tue, Wed, Thu, Fri');
+    const [sname, setSname] = useState('Signups');
+    const [valsS, setValsS] = useState('12, 19, 7, 24, 15');
+    const [tplId, setTplId] = useState('');
+    const [copied, setCopied] = useState(false);
+    const built = useMemo(() => {
+        const cats = catsS.split(',').map((s) => s.trim()).filter(Boolean);
+        const vals = valsS.split(',').map((s) => Number(s.trim())).filter((x) => Number.isFinite(x));
+        if (cats.length < 3) return { err: 'Enter at least 3 categories.', options: [] as any[], data: null as any };
+        if (vals.length !== cats.length) return { err: `Got ${cats.length} categories but ${vals.length} values - they must match.`, options: [] as any[], data: null as any };
+        if (vals.some((x) => x < 0)) return { err: 'Values must be zero or more.', options: [] as any[], data: null as any };
+        const data: DataT = { title: title.trim() || 'Custom chart', categories: cats, series: { [sname.trim() || 'Series A']: vals }, unit: unit.trim() || 'units', points: [], xl: '', yl: '', mode: '' };
+        const options = TEMPLATES.filter((tp) => tp.charts.includes(cchart) && !MULTI_ONLY.includes(tp.id)).map((tp) => {
+            const p = tp.build(rng(7), data, 0.3, cchart);
+            return p === null ? null : { id: tp.id, q: tp.text(data, p), p, t: tp };
+        }).filter(Boolean) as any[];
+        return { err: options.length ? '' : 'No question fits this data yet - try values that differ more clearly.', options, data };
+    }, [catsS, valsS, cchart, title, sname, unit]);
+    const sel = built.options.find((o) => o.id === tplId) ?? built.options[0];
+    const task: Task | null = useMemo(() => {
+        if (!sel || !built.data) return null;
+        const tp = sel.t, data = built.data as DataT;
+        const key = JSON.stringify([cchart, data, tp.id, sel.p]);
+        let h = 0; for (let i = 0; i < key.length; i++) h = (Math.imul(h, 31) + key.charCodeAt(i)) >>> 0;
+        return { id: 'c' + h.toString(16).padStart(8, '0'), seed: -1, chart: cchart, diff: 1, template: tp.id, skill: tp.skill, question: sel.q, answer: tp.answer(data, sel.p), atype: tp.atype, tol: tp.tol ? tp.tol(data, sel.p) : 0, params: sel.p, data, style: { labels: true, grid: true, truncate: false, palette: 0 }, title: data.title, options: tp.options ?? [] };
+    }, [sel, built, cchart]);
+    const cv = useMemo(() => (task ? verify(task, draw(task)) : null), [task]);
+    const copyJsonl = () => {
+        if (!task) return;
+        const line = JSON.stringify(taskRecord(task));
+        const done2 = () => { setCopied(true); setTimeout(() => setCopied(false), 1600); };
+        if (navigator.clipboard) navigator.clipboard.writeText(line).then(done2, done2); else done2();
+    };
+    const dlPng = async () => { if (task) downloadBlob(`kestrel-custom-${task.id}.png`, await pngFor(task)); };
+    return <section className="gt-card">
+        <h2>Build a custom task</h2>
+        <p>Your numbers, Kestrel's verification. Enter a dataset, pick a question that fits it, and the app draws the chart, reads it back and confirms the answer before you use it.</p>
+        <div className="gt-row">
+            <label className="gt-field inline">Chart<select value={cchart} onChange={(e) => { setCchart(e.target.value as ChartType); setTplId(''); }}>{CUSTOM_CHARTS.map((c) => <option key={c} value={c}>{CHART_LABEL[c]}</option>)}</select></label>
+            <label className="gt-field inline">Title<input value={title} onChange={(e) => setTitle(e.target.value)} /></label>
+            <label className="gt-field inline">Unit<input value={unit} onChange={(e) => setUnit(e.target.value)} /></label>
+            <label className="gt-field inline">Series name<input value={sname} onChange={(e) => setSname(e.target.value)} /></label>
+        </div>
+        <div className="gt-row">
+            <label className="gt-field inline">Categories, comma separated<input value={catsS} onChange={(e) => setCatsS(e.target.value)} /></label>
+            <label className="gt-field inline">Values, comma separated<input value={valsS} onChange={(e) => setValsS(e.target.value)} /></label>
+            {built.options.length > 0 && <label className="gt-field inline">Question<select value={sel?.id ?? ''} onChange={(e) => setTplId(e.target.value)}>{built.options.map((o) => <option key={o.id} value={o.id}>{o.q}</option>)}</select></label>}
+        </div>
+        {built.err ? <div className="gt-banner no">{built.err}</div> : task && cv && <>
+            <div className="gt-row between"><div className={`gt-banner ${cv.ok ? 'ok' : 'no'}`}>{cv.ok ? <>Verified: the answer <b>{fmtAnswer(task, task.answer)}</b> is reproduced from the drawing.</> : 'Rejected by the read-back check - adjust the values.'}</div></div>
+            <div className="gt-custom-grid">
+                <div><ChartView t={task} dr={draw(task)} /></div>
+                <div>
+                    <p className="gt-q small">{task.question}</p>
+                    <dl className="gt-dl">
+                        <dt>Answer</dt><dd>{fmtAnswer(task, task.answer)}{task.atype === 'number' ? ` (±${task.tol.toFixed(1)})` : ''}</dd>
+                        <dt>Skill</dt><dd>{task.skill.replace('_', ' ')}</dd>
+                        <dt>Template</dt><dd>{task.template}</dd>
+                    </dl>
+                    <div className="gt-row btns">
+                        <button type="button" className="gt-btn" disabled={!cv.ok} onClick={() => onPractice(task)}>Practice in Studio</button>
+                        <button type="button" className="gt-btn alt" onClick={dlPng}>Download PNG</button>
+                        <button type="button" className="gt-btn alt" onClick={copyJsonl}>{copied ? 'JSONL copied' : 'Copy JSONL row'}</button>
+                    </div>
+                </div>
+            </div>
+        </>}
+    </section>;
+}
+
+function Factory({ onPractice }: { onPractice: (t: Task) => void }) {
     const [count, setCount] = useState(60);
     const [chart, setChart] = useState<ChartType | 'any'>('any');
     const [diff, setDiff] = useState<0 | 1 | 2 | 3>(0);
@@ -208,6 +352,7 @@ function Factory() {
         } finally { setBusy(''); }
     };
     return <div className="gt-page">
+        <Custom onPractice={onPractice} />
         <section className="gt-card">
             <h2>Dataset factory</h2>
             <p>Generate a verified task set in one click. Every task is drawn, read back from the drawing, and kept only if both answers agree.</p>
@@ -241,6 +386,25 @@ function Bench() {
     const [n, setN] = useState(300);
     const [res, setRes] = useState<any>(null);
     const [busy, setBusy] = useState(false);
+    const [imp, setImp] = useState<any>(() => { try { return JSON.parse(localStorage.getItem('kestrel-import') || 'null'); } catch { return null; } });
+    const [impErr, setImpErr] = useState('');
+    const fileRef = useRef<HTMLInputElement>(null);
+    const onImport = (f: File) => {
+        const rd = new FileReader();
+        rd.onload = () => {
+            try {
+                const j = JSON.parse(String(rd.result));
+                const s = j.summary ?? j;
+                if (!s || typeof s.overall_pct !== 'number' || !s.model) throw new Error('bad');
+                const rec = { model: String(s.model), tasks: Number(s.tasks) || 0, overall: s.overall_pct / 100, byChart: s.by_chart ?? {}, byDiff: s.by_difficulty ?? {}, seconds: typeof s.seconds === 'number' ? s.seconds : null };
+                setImp(rec); setImpErr('');
+                try { localStorage.setItem('kestrel-import', JSON.stringify(rec)); } catch { /* private mode */ }
+            } catch { setImpErr('That file is not a Kestrel results.json (need the file the runner writes into the pack folder).'); }
+        };
+        rd.readAsText(f);
+    };
+    const clearImp = () => { setImp(null); try { localStorage.removeItem('kestrel-import'); } catch { /* private mode */ } };
+    const impRow = imp ? { name: `${imp.model} (imported)`, all: imp.overall, d: [1, 2, 3].map((k) => { const x = imp.byDiff[String(k)]; return typeof x === 'number' ? x / 100 : 0; }) } : null;
     const run = () => {
         setBusy(true);
         setTimeout(() => {
@@ -264,7 +428,7 @@ function Bench() {
     };
     const resMd = () => {
         if (!res) return;
-        const lines = ['# Kestrel benchmark report', '', `In-browser run: ${res.ok} of ${res.n} generated tasks passed the drawing check. Solvers marked sim- are noise models of imperfect reading, not real AI models.`, '', '| Solver | Overall | Easy | Medium | Hard |', '| --- | --- | --- | --- | --- |', ...res.rows.map((r: any) => `| ${r.name} | ${pct(r.all)} | ${r.byDiff.map(pct).join(' | ')} |`), '', 'Generated by Kestrel v3.1 (Innodata AI Hackathon 2026).'];
+        const lines = ['# Kestrel benchmark report', '', `In-browser run: ${res.ok} of ${res.n} generated tasks passed the drawing check. Solvers marked sim- are noise models of imperfect reading, not real AI models.`, '', '| Solver | Overall | Easy | Medium | Hard |', '| --- | --- | --- | --- | --- |', ...res.rows.map((r: any) => `| ${r.name} | ${pct(r.all)} | ${r.byDiff.map(pct).join(' | ')} |`), '', 'Generated by Kestrel v3.2 (Innodata AI Hackathon 2026).'];
         downloadText('kestrel-benchmark-report.md', lines.join('\n'), 'text/markdown');
     };
     const resCsv = () => {
@@ -282,10 +446,27 @@ function Bench() {
                 {res && <button type="button" className="gt-btn alt" onClick={resMd}>Export report (.md)</button>}</div>
             {res && <>
                 <div className="gt-banner ok">{res.ok} of {res.n} tasks passed the drawing check</div>
-                <Table rows={res.rows.map((r: any) => ({ name: r.name, all: r.all, d: r.byDiff }))} />
+                <Table rows={[...(impRow ? [impRow] : []), ...res.rows.map((r: any) => ({ name: r.name, all: r.all, d: r.byDiff }))]} />
                 <h3 className="gt-sub">Accuracy by chart type</h3>
                 <div className="gt-scroll"><table className="gt-table wide"><thead><tr><th>Solver</th>{CHARTS.map((c) => <th key={c}>{CHART_LABEL[c]}</th>)}</tr></thead>
-                    <tbody>{res.rows.map((r: any) => <tr key={r.name}><td>{r.name}</td>{CHARTS.map((c) => { const x = r.byChart[c]; return <td key={c}>{x ? pct(x[0] / x[1]) : '-'}</td>; })}</tr>)}</tbody></table></div>
+                    <tbody>
+                        {imp && <tr><td>{imp.model} (imported)</td>{CHARTS.map((c) => <td key={c}>{typeof imp.byChart[c] === 'number' ? pct(imp.byChart[c] / 100) : '-'}</td>)}</tr>}
+                        {res.rows.map((r: any) => <tr key={r.name}><td>{r.name}</td>{CHARTS.map((c) => { const x = r.byChart[c]; return <td key={c}>{x ? pct(x[0] / x[1]) : '-'}</td>; })}</tr>)}
+                    </tbody></table></div>
+            </>}
+        </section>
+        <section className="gt-card">
+            <h2>Score your own model</h2>
+            <p>Download an eval pack and the runner script from the Factory tab, point the runner at any OpenAI-compatible vision endpoint, then drop the <code>results.json</code> it writes here. Your model joins the benchmark tables above next to the simulated profiles.</p>
+            <div className="gt-row btns">
+                <button type="button" className="gt-btn alt" onClick={() => fileRef.current?.click()}>{imp ? 'Import a different results.json' : 'Import results.json'}</button>
+                {imp && <button type="button" className="gt-link" onClick={clearImp}>Clear import</button>}
+                <input ref={fileRef} type="file" accept="application/json,.json" style={{ display: 'none' }} onChange={(e) => { const f = e.target.files?.[0]; if (f) onImport(f); e.target.value = ''; }} />
+            </div>
+            {impErr && <div className="gt-banner no">{impErr}</div>}
+            {imp && <>
+                <div className="gt-banner ok">{imp.model}: {pct(imp.overall)} overall on {imp.tasks} tasks{imp.seconds !== null ? `, scored in ${imp.seconds}s` : ''}</div>
+                <div className="gt-bars">{Object.entries(imp.byChart).map(([c, x]) => <div key={c}><span>{(CHART_LABEL as any)[c] ?? c}</span><i><u style={{ width: `${x as number}%` }} /></i><b>{x as number}%</b></div>)}</div>
             </>}
         </section>
         <section className="gt-card">
@@ -333,6 +514,7 @@ const loadHist = (): HistEntry[] => { try { return JSON.parse(localStorage.getIt
 
 function Stats() {
     const [hist, setHist] = useState<HistEntry[]>(loadHist);
+    const duels = loadDuelRec();
     const n = hist.length, ok = hist.filter((h) => h.ok).length;
     const by = (key: 'chart' | 'diff' | 'skill', label: (v: string) => string) => {
         const m2: Record<string, [number, number]> = {};
@@ -343,7 +525,7 @@ function Stats() {
         const lines = ['task,chart,difficulty,skill,correct,seconds,when', ...hist.map((h) => [h.id, h.chart, h.diff, h.skill, h.ok ? 1 : 0, h.secs, new Date(h.ts).toISOString()].join(','))];
         downloadText('kestrel-history.csv', lines.join('\n'), 'text/csv');
     };
-    const clear = () => { try { localStorage.removeItem('kestrel-history'); localStorage.removeItem('kestrel-alltime'); } catch { /* private mode */ } setHist([]); };
+    const clear = () => { try { localStorage.removeItem('kestrel-history'); localStorage.removeItem('kestrel-alltime'); localStorage.removeItem('kestrel-duels'); } catch { /* private mode */ } setHist([]); };
     const ticks = hist.slice(-48);
     return <div className="gt-page">
         <section className="gt-card">
@@ -355,6 +537,7 @@ function Stats() {
                     <div><b>{pct(ok / n)}</b><span>accuracy</span></div>
                     <div><b>{(hist.reduce((a, h) => a + h.secs, 0) / n).toFixed(0)}s</b><span>avg time</span></div>
                     <div><b>{hist.filter((h) => h.ok).length > 0 ? Math.max(...hist.map((h) => h.secs)) + 's' : '-'}</b><span>slowest</span></div>
+                    {duels.w + duels.l > 0 && <div><b>{duels.w}-{duels.l}</b><span>duels won-lost</span></div>}
                 </div>
                 <h3 className="gt-sub">Last {ticks.length} answers</h3>
                 <div className="gt-ticks">{ticks.map((h, i) => <i key={i} className={h.ok ? 'ok' : ''} title={`${h.id} · ${h.ok ? 'correct' : 'missed'}`} />)}</div>
@@ -381,7 +564,7 @@ function About() {
         <h3>Pipeline</h3>
         <ol><li>Sample a dataset with margins big enough that the answer is never a near tie.</li><li>Pick a question that fits the chart and compute its answer from the data.</li><li>Draw the chart with a fixed layout, so data maps to pixels exactly.</li><li>Read the drawing back, rebuild the data, answer again. Keep the task only if both answers agree.</li><li>Drop duplicates, then score solvers by chart type, skill and difficulty.</li></ol>
         <h3>Features</h3>
-        <ul><li><b>Studio</b> - solve generated tasks live, with per-chart accuracy, streaks, timing, shareable task links, all-time stats and a 60-second sprint mode.</li><li><b>Factory</b> - batch-generate verified datasets and export JSONL, CSV, a zip of chart PNGs, or an eval pack (images plus a prompts JSONL) ready for benchmarking a vision model.</li><li><b>Benchmark</b> - score solver profiles by difficulty, chart type and skill, in the browser or via the Python package, and export the run as CSV or a Markdown report.</li><li><b>Eval runner</b> - a one-file Python script from the Factory tab scores any OpenAI-compatible vision endpoint against an eval pack and writes results.json.</li><li><b>Stats</b> - your answer history stays in the browser: accuracy by chart, difficulty and skill, recent tasks, CSV export.</li><li><b>Reproducible</b> - same seed, same question, answer and PNG bytes, every time.</li></ul>
+        <ul><li><b>Studio</b> - solve generated tasks live, with per-chart accuracy, streaks, timing, shareable task links, all-time stats, a 60-second sprint mode and duels against simulated solver profiles.</li><li><b>Factory</b> - batch-generate verified datasets and export JSONL, CSV, a zip of chart PNGs, or an eval pack (images plus a prompts JSONL) ready for benchmarking a vision model. Or build a custom task from your own numbers and let the read-back check verify it.</li><li><b>Benchmark</b> - score solver profiles by difficulty, chart type and skill, in the browser or via the Python package, export the run as CSV or a Markdown report, and import a real model's results.json to see it ranked next to the profiles.</li><li><b>Eval runner</b> - a one-file Python script from the Factory tab scores any OpenAI-compatible vision endpoint against an eval pack and writes results.json.</li><li><b>Stats</b> - your answer history stays in the browser: accuracy by chart, difficulty and skill, recent tasks, CSV export.</li><li><b>Reproducible</b> - same seed, same question, answer and PNG bytes, every time.</li></ul>
         <h3>Evidence</h3>
         <ul><li>{PY.n} of {PY.n} tasks pass the pixel round trip; {PY.mut.caught_by_verifier} of {PY.mut.answer_changing_mutations} deliberately altered pictures were rejected.</li><li>Same seed, same question, answer and PNG bytes ({PY.rep.identical_png_bytes} of {PY.rep.n}).</li><li>{PY.div.unique_datasets} unique datasets, near-duplicate rate {pct(PY.dup)}.</li></ul>
         <h3>Built to extend</h3>
@@ -397,8 +580,8 @@ function App() {
             <div className="gt-brand"><Logo /><div><b>Kestrel</b><span>Vision benchmark task factory</span></div></div>
             <nav aria-label="Sections">{tabs.map(([k, l]) => <button key={k} type="button" aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)}>{l}</button>)}</nav>
         </header>
-        <main key={tab} className="gt-fade">{tab === 'studio' ? <Studio /> : tab === 'factory' ? <Factory /> : tab === 'bench' ? <Bench /> : tab === 'data' ? <Data /> : tab === 'stats' ? <Stats /> : <About />}</main>
-        <footer className="gt-foot">Kestrel v3.1 &middot; Innodata AI Hackathon 2026 &middot; Runs entirely in your browser</footer>
+        <main key={tab} className="gt-fade">{tab === 'studio' ? <Studio /> : tab === 'factory' ? <Factory onPractice={(t) => { try { localStorage.setItem('kestrel-custom', JSON.stringify(t)); } catch { /* private mode */ } setTab('studio'); }} /> : tab === 'bench' ? <Bench /> : tab === 'data' ? <Data /> : tab === 'stats' ? <Stats /> : <About />}</main>
+        <footer className="gt-foot">Kestrel v3.2 &middot; Innodata AI Hackathon 2026 &middot; Runs entirely in your browser</footer>
     </div>;
 }
 

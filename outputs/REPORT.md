@@ -41,6 +41,6 @@ Solvers: a classical CV reader, three *simulated* perception profiles (stand-ins
 
 Runtime 60.2 s on one CPU core.
 
-## Browser edition (v3.0, kestrel-vtf.pages.dev)
+## Browser edition (v3.2, kestrel-vtf.pages.dev)
 
-The same generator, verifier and benchmark run in the browser app: Studio (live solving, shareable task links, all-time stats, 60-second sprint), Factory (batch generation; JSONL, CSV, PNG zip, an eval pack zip of images plus eval.jsonl with ready-made prompts/answers/tolerances, and a one-file Python runner that scores any OpenAI-compatible vision endpoint against a pack), Benchmark (in-browser runs exportable as CSV or a Markdown report), Samples (chart/difficulty/seed filters), and Stats (in-browser answer history with accuracy breakdowns and CSV export). In-browser check: 300 of 300 generated tasks passed the drawing check.
+The same generator, verifier and benchmark run in the browser app: Studio (live solving, shareable task links, all-time stats, 60-second sprint, duels against simulated solver profiles with a persistent win-loss record), Factory (a custom-task builder that verifies user-entered data through the same read-back check; batch generation; JSONL, CSV, PNG zip, an eval pack zip of images plus eval.jsonl with ready-made prompts/answers/tolerances, and a one-file Python runner that scores any OpenAI-compatible vision endpoint against a pack), Benchmark (in-browser runs exportable as CSV or a Markdown report; import a runner results.json to rank a real model next to the simulated profiles), Samples (chart/difficulty/seed filters), and Stats (in-browser answer history with accuracy breakdowns, duel record and CSV export). In-browser check: 300 of 300 generated tasks passed the drawing check.
